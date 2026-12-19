@@ -1171,7 +1171,8 @@ function drawShopFront(it) {
     // الاسم بيخف مع خروج اللافتة من الكادر بدل ما يتقطع وهو واضح
     const visFrac = sgnW > 0 ? span2 / sgnW : 0;
     const plateA = clamp((visFrac - 0.35) / 0.45, 0, 1);
-    const fitA = twMax > 0 ? Math.min(plateA, clamp((span2 - twMax * 0.5) / (twMax * 0.5), 0, 1)) : 0;
+    // الاسم مبيظهرش غير لما يكون كله جوه الشاشة — بيخف قبله بدل ما يتقطع
+    const fitA = twMax > 0 ? Math.min(plateA, clamp((span2 - twMax) / (sgnW * 0.18), 0, 1)) : 0;
     if (fitA > 0.02) {
       const cx2 = clamp(sgnX + sgnW / 2, visL2 + twMax / 2, visR2 - twMax / 2);
       ctx.globalAlpha = baseA * fitA;
@@ -1416,8 +1417,8 @@ function drawBox(cx, baseY, z, w, h, d, cFront, cTop, cSide, alpha) {
 
 function drawObstacle(o) {
   const z = o.z;
-  if (z < 5.0 || z > CFG.farZ) return;
-  const nearFade = z < 7.6 ? clamp((z - 5.0) / 2.6, 0, 1) : 1;
+  if (z < 6.2 || z > CFG.farZ) return;
+  const nearFade = clamp((z - 6.2) / 1.4, 0, 1);
   if (nearFade < 1) ctx.globalAlpha = nearFade;
   const cx = laneX(o.lane);
 
@@ -1503,26 +1504,27 @@ function drawObstacle(o) {
 }
 
 function drawCoin(c) {
-  if (c.z < 4.6 || c.z > CFG.farZ) return;
+  if (c.z < 6.3 || c.z > CFG.farZ) return;
+  const fade = clamp((c.z - 6.3) / 1.1, 0, 1);
   const p = proj(c.x, c.y, c.z);
-  if (c.z < 7.0) ctx.globalAlpha = clamp((c.z - 4.6) / 2.4, 0, 1);
   const base = 0.46 * p.s;
   const squash = 0.28 + 0.72 * Math.abs(Math.cos(c.spin));
   const w = base * squash, h = base;
   // ظل خفيف تحتها
-  ctx.globalAlpha = 0.16;
+  ctx.globalAlpha = 0.16 * fade;
   ctx.fillStyle = "#3a2a05";
   ctx.beginPath(); ctx.ellipse(p.x, p.y + h * 0.5, w * 0.42, h * 0.16, 0, 0, 6.3); ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = fade;
   ctx.drawImage(coinSprite, p.x - w / 2, p.y - h / 2, Math.max(1, w), Math.max(1, h));
+  ctx.globalAlpha = 1;
 }
 
 function drawPickup(pk) {
-  if (pk.z < 4.8 || pk.z > CFG.farZ) return;
+  if (pk.z < 6.3 || pk.z > CFG.farZ) return;
   const bob = Math.sin(pk.spin * 1.7) * 0.1;
   const p = proj(laneX(pk.lane), 1.02 + bob, pk.z);
   const R = 0.4 * p.s;
-  const fade = clamp((pk.z - 4.8) / 2.2, 0, 1);
+  const fade = clamp((pk.z - 6.3) / 1.2, 0, 1);
   const col = pk.kind === "magnet" ? "#ff8fd0" : "#8fc4ff";
   const gs = R * 4.4;
   ctx.globalAlpha = fade * 0.55;
