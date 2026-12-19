@@ -647,9 +647,8 @@ function onMove(e) {
   const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
   const TH = 13;          // سحب قصير يمشي
   if (Math.abs(dx) > TH && Math.abs(dx) > Math.abs(dy) * 0.62) {
-    // يمين الشاشة = حارة يمين
-    const steps = Math.abs(dx) > 74 ? 2 : 1;
-    moveLane((dx > 0 ? 1 : -1) * steps);
+    // يمين الشاشة = حارة يمين، سحبة واحدة = حارة واحدة
+    moveLane(dx > 0 ? 1 : -1);
     touch.x = t.clientX; touch.y = t.clientY; touch.fired = true;
   } else if (Math.abs(dy) > TH && Math.abs(dy) > Math.abs(dx) * 0.62) {
     if (dy < 0) jump(); else slide();
@@ -1204,70 +1203,81 @@ function songBus() {
   const a = ac(); if (!a) return null;
   if (!songMaster) {
     songMaster = a.createGain();
-    songMaster.gain.value = 0.16;
+    songMaster.gain.value = 0.85;
     songMaster.connect(a.destination);
   }
   return a;
 }
-function singNote(a, t, freq, dur, vowel, gain) {
-  const o = a.createOscillator();
-  o.type = "sawtooth";
-  o.frequency.setValueAtTime(freq, t);
-  // فيبراتو خفيف
-  const lfo = a.createOscillator(), lg = a.createGain();
-  lfo.frequency.value = 5.2;
-  lg.gain.value = freq * 0.011;
-  lfo.connect(lg); lg.connect(o.frequency);
-  lfo.start(t); lfo.stop(t + dur + 0.06);
+function singNote(a, dest, t, freq, dur, vowel, gain) {
+  const env = a.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(gain, t + 0.035);
+  env.gain.setValueAtTime(gain, t + dur * 0.68);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  env.connect(dest);
 
-  const g = a.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(gain, t + 0.05);
-  g.gain.setValueAtTime(gain, t + dur * 0.72);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  g.connect(songMaster);
-
-  const formants = vowel === "i" ? [[330, 8, 1], [2350, 12, 0.55]] : [[760, 7, 1], [1180, 10, 0.7]];
-  for (const [f, q, amp] of formants) {
-    const bp = a.createBiquadFilter();
-    bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q;
-    const fg = a.createGain(); fg.gain.value = amp;
-    o.connect(bp); bp.connect(fg); fg.connect(g);
+  // نغمة أساسية + هارمونيك
+  for (const [type, mul, amp] of [["sawtooth", 1, 0.5], ["sine", 1, 0.45], ["sine", 2, 0.18]]) {
+    const o = a.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq * mul, t);
+    const lfo = a.createOscillator(), lg = a.createGain();
+    lfo.frequency.value = 5.4;
+    lg.gain.value = freq * 0.014;
+    lfo.connect(lg); lg.connect(o.frequency);
+    lfo.start(t); lfo.stop(t + dur + 0.05);
+    const g = a.createGain(); g.gain.value = amp;
+    o.connect(g); g.connect(env);
+    o.start(t); o.stop(t + dur + 0.05);
   }
-  o.start(t); o.stop(t + dur + 0.06);
+
+  // لون الحرف: مرشّح ضيّق خفيف فوق الصوت
+  const f1 = a.createBiquadFilter();
+  f1.type = "bandpass";
+  f1.frequency.value = vowel === "i" ? 420 : 820;
+  f1.Q.value = 1.6;
+  const fg = a.createGain(); fg.gain.value = 0.55;
+  f1.connect(fg); fg.connect(env);
+  const src = a.createOscillator();
+  src.type = "sawtooth";
+  src.frequency.setValueAtTime(freq, t);
+  src.connect(f1);
+  src.start(t); src.stop(t + dur + 0.05);
 }
-function singPhrase() {
+function songNotes() {
+  // «شيـ ـماء» على لحن صغير
+  return [
+    [392, 0.32, "i", 0.30], [466, 0.28, "i", 0.30], [523, 0.50, "a", 0.34],
+    [466, 0.28, "a", 0.28], [392, 0.32, "a", 0.28], [349, 0.80, "a", 0.32]
+  ];
+}
+function singPhrase(dest) {
   if (!soundOn) return;
   const a = songBus(); if (!a) return;
-  const t0 = a.currentTime + 0.06;
-  // «شيـ ـماء» على مقام بسيط
-  const line = [
-    [392, 0.30, "i", 0.5], [466, 0.26, "i", 0.5], [523, 0.46, "a", 0.55],
-    [466, 0.26, "a", 0.45], [392, 0.30, "a", 0.45], [349, 0.70, "a", 0.5]
-  ];
+  if (a.state === "suspended") a.resume();
+  const t0 = a.currentTime + 0.08;
   let t = t0;
-  for (const [f, d, v, gn] of line) {
-    singNote(a, t, f, d, v, gn * 0.5);
+  for (const [f, d, v, gn] of songNotes()) {
+    singNote(a, songMaster, t, f, d, v, gn);
     t += d + 0.02;
   }
-  // دندنة بسيطة ورا الاسم
   const bass = [196, 174, 196, 262];
   for (let i = 0; i < bass.length; i++) {
     const o = a.createOscillator(), g = a.createGain();
     o.type = "triangle"; o.frequency.value = bass[i];
-    const bt = t0 + 1.9 + i * 0.42;
+    const bt = t0 + 2.0 + i * 0.45;
     g.gain.setValueAtTime(0.0001, bt);
-    g.gain.exponentialRampToValueAtTime(0.12, bt + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, bt + 0.38);
+    g.gain.exponentialRampToValueAtTime(0.22, bt + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, bt + 0.4);
     o.connect(g); g.connect(songMaster);
-    o.start(bt); o.stop(bt + 0.4);
+    o.start(bt); o.stop(bt + 0.42);
   }
 }
 function startSong() {
   stopSong();
   if (!soundOn) return;
-  setTimeout(singPhrase, 420);
-  songTimer = setInterval(singPhrase, 17000);
+  singPhrase();
+  songTimer = setInterval(singPhrase, 15000);
 }
 function stopSong() {
   if (songTimer) { clearInterval(songTimer); songTimer = null; }
@@ -1423,6 +1433,32 @@ resetWorld();
 makeGrads();
 document.addEventListener("visibilitychange", () => { S.lastTime = 0; });
 window.addEventListener("resize", makeGrads);
+
+if (params.has("songtest")) {
+  soundOn = false;
+  (async () => {
+    try {
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const off = new OAC(1, 44100 * 4, 44100);
+      const master = off.createGain(); master.gain.value = 0.85; master.connect(off.destination);
+      let t = 0.1;
+      for (const [f, d, v, gn] of songNotes()) { singNote(off, master, t, f, d, v, gn); t += d + 0.02; }
+      const buf = await off.startRendering();
+      const ch = buf.getChannelData(0);
+      let peak = 0, rms = 0;
+      for (let i = 0; i < ch.length; i++) { const v = Math.abs(ch[i]); if (v > peak) peak = v; rms += ch[i] * ch[i]; }
+      rms = Math.sqrt(rms / ch.length);
+      const d = document.createElement("div");
+      d.id = "songout";
+      d.textContent = "SONG_PEAK=" + peak.toFixed(3) + " RMS=" + rms.toFixed(3);
+      document.body.appendChild(d);
+    } catch (e) {
+      const d = document.createElement("div");
+      d.id = "songout"; d.textContent = "SONG_ERR=" + (e && e.message);
+      document.body.appendChild(d);
+    }
+  })();
+}
 
 if (BENCH) {
   soundOn = false;
