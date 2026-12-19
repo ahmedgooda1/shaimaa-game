@@ -625,7 +625,9 @@ function addScenery(z) {
   }
   const side = Math.random() < 0.5 ? -1 : 1;
   // المباني الرمادية اتشالت: الشارع بيتقري من المحلات والسكاي لاين
-  const kind = pick(GREY ? THEME.mix : (THEME.mixNoGrey || THEME.mix));
+  const baseMix = GREY ? THEME.mix : (THEME.mixNoGrey || THEME.mix);
+  // لوحات الإعلانات الفاضية اتشالت — مفيش بانل لامع من غير محتوى
+  const kind = pick(SIGNS ? baseMix : baseMix.filter(k => k !== "sign"));
   const item = { kind: kind, z: z, side: side, seed: Math.random() };
   if (kind === "building") {
     item.w = rnd(3.0, 4.8);
@@ -2665,6 +2667,8 @@ const BENCH = params.has("bench");
 const FREEZE = params.has("freeze");
 // ?grey=1 يرجّع المباني الرمادية (للمقارنة بس) — الافتراضي إنها مش موجودة
 const GREY = params.has("grey");
+// ?signs=1 يرجّع لوحات الإعلانات (للمقارنة بس)
+const SIGNS = params.has("signs");
 // ?seed=N يثبّت العشوائية عشان فريمين قبل/بعد يبقوا نفس الشارع بالظبط
 if (params.has("seed")) {
   let sd = (parseInt(params.get("seed"), 10) || 1) >>> 0;
