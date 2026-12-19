@@ -320,7 +320,8 @@ const THEMES = {
   city: { name: "وسط البلد", sky: ["#2c7fd0", "#5fb0e8", "#a8d8f2", "#e6f2f8"], sun: "#fffbe0",
     road: ["#5f6472", "#5a5f6c"], line: "rgba(255,255,255,.92)", side: "#9aa0aa", side2: "#b3b9c2",
     fog: "rgba(255,255,255,.30)", far: "#93b6cf", far2: "#6f96b6",
-    mix: ["shop", "shop", "building", "building", "lamp", "sign", "bin"] },
+    mix: ["shop", "shop", "building", "building", "lamp", "sign", "bin"],
+    mixNoGrey: ["shop", "shop", "shop", "lamp", "sign", "bin"] },
   tunnel: { name: "النفق", sky: ["#141b26", "#1b2431", "#232d3d", "#2e3949"], sun: null,
     road: ["#3a3f4c", "#353a46"], line: "rgba(255,214,140,.85)", side: "#2b303c", side2: "#363c4a",
     fog: "rgba(255,220,150,.10)", far: "#3a4356", far2: "#2c3444", wall: true,
@@ -340,7 +341,8 @@ const THEMES = {
   night: { name: "وسط البلد بالليل", sky: ["#050a18", "#0a1430", "#131f42", "#1d2b52"], sun: null,
     road: ["#2c313d", "#282d38"], line: "rgba(120,240,255,.85)", side: "#1b2230", side2: "#232c3d",
     fog: "rgba(80,140,255,.14)", far: "#22304f", far2: "#16203a", neon: true, bld: 0.46,
-    mix: ["shop", "shop", "building", "lamp", "sign"] }
+    mix: ["shop", "shop", "building", "lamp", "sign"],
+    mixNoGrey: ["shop", "shop", "shop", "lamp", "sign"] }
 };
 const ORDER = ["city", "tunnel", "bridge", "metro", "park", "night"];
 const D_LEN = { city: 520, tunnel: 430, bridge: 470, metro: 430, park: 500, night: 520 };
@@ -618,7 +620,8 @@ function resetWorld() {
 
 function addScenery(z) {
   const side = Math.random() < 0.5 ? -1 : 1;
-  const kind = pick(THEME.mix);
+  // المباني الرمادية اتشالت: الشارع بيتقري من المحلات والسكاي لاين
+  const kind = pick(GREY ? THEME.mix : (THEME.mixNoGrey || THEME.mix));
   const item = { kind: kind, z: z, side: side, seed: Math.random() };
   if (kind === "building") {
     item.w = rnd(3.0, 4.8);
@@ -2656,6 +2659,19 @@ const params = new URLSearchParams(location.search);
 const DEMO = params.has("demo");
 const BENCH = params.has("bench");
 const FREEZE = params.has("freeze");
+// ?grey=1 يرجّع المباني الرمادية (للمقارنة بس) — الافتراضي إنها مش موجودة
+const GREY = params.has("grey");
+// ?seed=N يثبّت العشوائية عشان فريمين قبل/بعد يبقوا نفس الشارع بالظبط
+if (params.has("seed")) {
+  let sd = (parseInt(params.get("seed"), 10) || 1) >>> 0;
+  Math.random = function () {
+    sd = (sd + 0x6D2B79F5) >>> 0;
+    let t = sd;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 function autopilot() {
   // مساعد بسيط للديمو: يختار حارة فاضية
