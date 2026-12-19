@@ -246,12 +246,33 @@ const CFG = {
   pickGapMin: 85, pickGapMax: 135
 };
 
+/* ---------- المحلات على جنب الطريق ---------- */
+const SHOPS = [
+  { name: "بيت الحاج رشاد", a: "#c9a06a", b: "#8a6a3a", sign: "#3a2a18", text: "#ffe9b0", glass1: "#ffe6b0", glass2: "#c98a2a", awn: ["#c9a06a", "#f4e3c4"] },
+  { name: "مطعم شيماء", a: "#e05a4a", b: "#a83a2c", sign: "#2a0f0c", text: "#ffd7c8", glass1: "#ffd08a", glass2: "#b4451f", awn: ["#e05a4a", "#fff0e6"] },
+  { name: "سوبر ماركت شهد", a: "#2f8fd8", b: "#1d5f96", sign: "#0b2540", text: "#d6f0ff", glass1: "#eaf7ff", glass2: "#6fb6e8", awn: ["#2f8fd8", "#e8f6ff"] },
+  { name: "كافيه محمد", a: "#8a5a3c", b: "#5e3a24", sign: "#2a1a10", text: "#ffd9a8", glass1: "#ffcf8f", glass2: "#8a4a1a", awn: ["#6b4426", "#f0dcc0"] },
+  { name: "كشري جحا", a: "#e8a72c", b: "#b57512", sign: "#3a2404", text: "#fff0b8", glass1: "#ffe9a8", glass2: "#c98a1a", awn: ["#e8a72c", "#fff6d8"] },
+  { name: "كبابجي ابو صلاح", a: "#a83a2c", b: "#75211a", sign: "#260b06", text: "#ffd0a8", glass1: "#ffb877", glass2: "#8a2a14", awn: ["#a83a2c", "#f7d9c4"] },
+  { name: "صيدلية الدكتور وائل", a: "#3fbf8f", b: "#1f8a63", sign: "#04241a", text: "#d6ffe9", glass1: "#e6fff6", glass2: "#57c79a", awn: ["#3fbf8f", "#eafff6"] },
+  { name: "بيت احمد فتحي", a: "#b98f6a", b: "#7d5c3c", sign: "#2c1d10", text: "#ffe6c0", glass1: "#ffe4bc", glass2: "#b9803c", awn: ["#8a6a46", "#f2e6d2"] },
+  { name: "مطعم فول وطعمية الورشة", a: "#d9a441", b: "#a06f1a", sign: "#33230a", text: "#fff2c4", glass1: "#ffeaa8", glass2: "#c08a1a", awn: ["#d9a441", "#fdf3cf"] },
+  { name: "الجيم", a: "#4a4f66", b: "#2a2e40", sign: "#0c0f18", text: "#8fe8ff", glass1: "#b8e8ff", glass2: "#3a5a80", awn: ["#3a3f52", "#8fe8ff"] }
+];
+let lastShop = -1;
+function pickShop() {
+  let i = (Math.random() * SHOPS.length) | 0;
+  if (i === lastShop) i = (i + 1 + ((Math.random() * 3) | 0)) % SHOPS.length;
+  lastShop = i;
+  return SHOPS[i];
+}
+
 /* ---------- المناطق: كل ٥٠٠ متر المدينة بتتغير ---------- */
 const THEMES = {
   city: { name: "وسط البلد", sky: ["#2c7fd0", "#5fb0e8", "#a8d8f2", "#e6f2f8"], sun: "#fffbe0",
     road: ["#5f6472", "#5a5f6c"], line: "rgba(255,255,255,.92)", side: "#9aa0aa", side2: "#b3b9c2",
     fog: "rgba(255,255,255,.30)", far: "#93b6cf", far2: "#6f96b6",
-    mix: ["building", "building", "lamp", "sign", "bin"] },
+    mix: ["shop", "shop", "building", "building", "lamp", "sign", "bin"] },
   tunnel: { name: "النفق", sky: ["#141b26", "#1b2431", "#232d3d", "#2e3949"], sun: null,
     road: ["#3a3f4c", "#353a46"], line: "rgba(255,214,140,.85)", side: "#2b303c", side2: "#363c4a",
     fog: "rgba(255,220,150,.10)", far: "#3a4356", far2: "#2c3444", wall: true,
@@ -263,15 +284,15 @@ const THEMES = {
   metro: { name: "محطة المترو", sky: ["#0e1521", "#151f2e", "#1c2738", "#243044"], sun: null,
     road: ["#4a4f5c", "#454a56"], line: "rgba(170,255,230,.9)", side: "#cfd6de", side2: "#b7c0ca",
     fog: "rgba(200,255,240,.12)", far: "#39455c", far2: "#2a3446", wall: true,
-    mix: ["column", "stationSign", "bench", "lamp"] },
+    mix: ["column", "stationSign", "shop", "bench", "lamp"] },
   park: { name: "الحديقة", sky: ["#1f6fc0", "#57a8dd", "#a7d9ea", "#e7f4e6"], sun: "#fffbe0",
     road: ["#6a6f78", "#646973"], line: "rgba(255,255,255,.9)", side: "#6fae5c", side2: "#86c26c",
     fog: "rgba(255,255,255,.30)", far: "#9cc98f", far2: "#74a96b",
-    mix: ["tree", "tree", "bench", "lamp", "bin"] },
+    mix: ["tree", "tree", "shop", "bench", "lamp", "bin"] },
   night: { name: "وسط البلد بالليل", sky: ["#050a18", "#0a1430", "#131f42", "#1d2b52"], sun: null,
     road: ["#2c313d", "#282d38"], line: "rgba(120,240,255,.85)", side: "#1b2230", side2: "#232c3d",
     fog: "rgba(80,140,255,.14)", far: "#22304f", far2: "#16203a", neon: true, bld: 0.46,
-    mix: ["building", "building", "lamp", "sign"] }
+    mix: ["shop", "shop", "building", "lamp", "sign"] }
 };
 const ORDER = ["city", "tunnel", "bridge", "metro", "park", "night"];
 const D_LEN = { city: 520, tunnel: 430, bridge: 470, metro: 430, park: 500, night: 520 };
@@ -567,6 +588,15 @@ function addScenery(z) {
   } else if (kind === "sign") {
     item.x = side * (ROAD_HALF + 1.0);
     item.neon = pick(["#ff5db1", "#6ef0ff", "#ffd166", "#8f7bff", "#5dff9f"]);
+  } else if (kind === "shop") {
+    item.shop = pickShop();
+    item.w = rnd(5.2, 7.0);
+    item.h = rnd(4.0, 5.2);
+    item.d = rnd(3.8, 5.4);
+    item.x = side * (ROAD_HALF + 2.8 + rnd(0.2, 0.9));
+    item.cFront = item.shop.a;
+    item.cTop = item.shop.b;
+    item.cSide = item.shop.b;
   } else if (kind === "tree") {
     item.x = side * (ROAD_HALF + 1.5 + rnd(0, 1.4));
     item.h = rnd(2.4, 3.9);
@@ -1041,6 +1071,111 @@ function drawGround() {
   }
 }
 
+function shade(hex, k) {
+  if (typeof hex !== "string" || hex[0] !== "#") return hex;
+  let h = hex.slice(1);
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  const r = Math.round(parseInt(h.slice(0, 2), 16) * k);
+  const g = Math.round(parseInt(h.slice(2, 4), 16) * k);
+  const b = Math.round(parseInt(h.slice(4, 6), 16) * k);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+function drawShopFront(it) {
+  const sh = it.shop;
+  const dk = THEME.bld || 1;
+  const f = drawBox(it.x, 0, it.z, it.w, it.h, it.d,
+    shade(it.cFront, dk), shade(it.cTop, dk), shade(it.cSide, dk));
+  if (f.w < 12) return;
+  const fx = f.x, fy = f.y, fw = f.w, fh = f.h;
+  const gy = fy + fh * 0.44, gh = fh * 0.56;
+
+  // شبابيك الدور اللي فوق
+  if (fh * 0.44 > 10) {
+    const rows = 2, cols = 3;
+    const upH = gy - fy;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const ww2 = fw * 0.16, wh2 = upH * 0.26;
+        const x2 = fx + fw * 0.14 + c * fw * 0.26;
+        const y2 = fy + upH * (0.16 + r * 0.42);
+        ctx.fillStyle = "rgba(40,70,110,.55)";
+        ctx.fillRect(x2, y2, ww2, wh2);
+        ctx.fillStyle = "rgba(255,255,255,.18)";
+        ctx.fillRect(x2, y2, ww2, Math.max(1, wh2 * 0.18));
+      }
+    }
+  }
+
+  // جسم الواجهة
+  ctx.fillStyle = shade("#eef1f6", Math.min(1, dk + 0.12));
+  ctx.fillRect(fx + fw * 0.02, gy, fw * 0.96, gh);
+
+  // اللافتة
+  const sgnX = fx + fw * 0.05, sgnW = fw * 0.9;
+  const sgnY = gy + gh * 0.03, sgnH = gh * 0.4;
+  if (dk < 0.75) { ctx.save(); ctx.shadowColor = sh.text; ctx.shadowBlur = Math.max(4, sgnH * 0.5); }
+  ctx.fillStyle = sh.sign;
+  rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.16)); ctx.fill();
+  if (dk < 0.75) ctx.restore();
+  ctx.strokeStyle = sh.text;
+  ctx.lineWidth = Math.max(1, sgnH * 0.055);
+  rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.16)); ctx.stroke();
+  if (sgnW > 40) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(sgnX + sgnW * 0.02, sgnY, sgnW * 0.96, sgnH); ctx.clip();
+    ctx.fillStyle = sh.text;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.direction = "rtl";
+    let fs = sgnH * 0.74;
+    ctx.font = "900 " + fs.toFixed(1) + "px 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif";
+    const tw = ctx.measureText(sh.name).width;
+    if (tw > sgnW * 0.9) {
+      fs = Math.max(6, fs * (sgnW * 0.9) / tw);
+      ctx.font = "900 " + fs.toFixed(1) + "px 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif";
+    }
+    ctx.fillText(sh.name, sgnX + sgnW / 2, sgnY + sgnH * 0.54);
+    ctx.restore();
+  }
+
+  // مظلة مخططة
+  const awY = gy + gh * 0.36, awH = Math.max(1.5, gh * 0.11);
+  const stripes = Math.max(4, Math.round(fw / 12));
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = shade(sh.awn[i % 2], Math.min(1, dk + 0.18));
+    ctx.fillRect(fx + fw * 0.04 + (i * fw * 0.92) / stripes, awY, (fw * 0.92) / stripes + 0.6, awH);
+  }
+  ctx.fillStyle = "rgba(0,0,0,.22)";
+  ctx.fillRect(fx + fw * 0.04, awY + awH, fw * 0.92, Math.max(1, awH * 0.18));
+
+  // الشباك
+  const wx = fx + fw * 0.07, wy = awY + awH + Math.max(1, gh * 0.03);
+  const ww = fw * 0.58, wh = gy + gh * 0.96 - wy;
+  if (wh > 2) {
+    const grd = ctx.createLinearGradient(0, wy, 0, wy + wh);
+    grd.addColorStop(0, sh.glass1);
+    grd.addColorStop(1, sh.glass2);
+    ctx.fillStyle = grd;
+    ctx.fillRect(wx, wy, ww, wh);
+    ctx.fillStyle = "rgba(0,0,0,.16)";
+    for (let i = 1; i < 3; i++) ctx.fillRect(wx, wy + (wh * i) / 3, ww, Math.max(1, wh * 0.035));
+    ctx.fillStyle = "rgba(255,255,255,.22)";
+    ctx.fillRect(wx, wy, Math.max(1, ww * 0.05), wh);
+  }
+
+  // الباب
+  const dx = fx + fw * 0.71, dw = fw * 0.2;
+  ctx.fillStyle = shade(sh.b, dk);
+  ctx.fillRect(dx, wy, dw, gy + gh * 0.96 - wy);
+  ctx.fillStyle = "rgba(255,255,255,.3)";
+  ctx.fillRect(dx + dw * 0.16, wy + (gy + gh * 0.96 - wy) * 0.18, dw * 0.68, (gy + gh * 0.96 - wy) * 0.52);
+
+  // فاصل بين الدور الأرضي والدور اللي فوق
+  ctx.fillStyle = "rgba(0,0,0,.18)";
+  ctx.fillRect(fx, gy - Math.max(1, fh * 0.012), fw, Math.max(1.5, fh * 0.014));
+}
+
 function drawScenery() {
   const list = S.scenery.slice().sort((x, y) => y.z - x.z);
   for (const it of list) {
@@ -1105,6 +1240,8 @@ function drawScenery() {
       ctx.fillStyle = it.neon;
       ctx.fillRect(p.x - w * 0.28, y + h * 0.34, w * 0.56, Math.max(1.5, h * 0.1));
       ctx.fillRect(p.x - w * 0.18, y + h * 0.58, w * 0.36, Math.max(1.5, h * 0.1));
+    } else if (it.kind === "shop") {
+      drawShopFront(it);
     } else if (it.kind === "tree") {
       const h = it.h * sc, w = Math.max(2, 0.16 * sc);
       ctx.fillStyle = "#5a3a22";
@@ -2304,6 +2441,25 @@ if (params.has("shop")) {
   shopScreen.classList.remove("hide");
   startScreen.style.display = "none";
   S.mode = "menu";
+}
+
+if (params.has("shops")) {
+  soundOn = false;
+  startGame();
+  startScreen.style.display = "none";
+  S.obstacles.length = 0; S.coinsArr.length = 0; S.pickups.length = 0;
+  S.scenery.length = 0;
+  S.camZ = 300; S.score = 300;
+  const ids = (params.get("shops") || "").split(",").filter(x => x !== "");
+  ids.forEach((n, i) => {
+    const sh = SHOPS[parseInt(n, 10) % SHOPS.length];
+    const side = i % 2 === 0 ? -1 : 1;
+    S.scenery.push({
+      kind: "shop", z: 19 + i * 8, side: side, seed: Math.random(), shop: sh,
+      w: 5.6, h: 4.2, d: 4.4,
+      x: side * (ROAD_HALF + 3.0), cFront: sh.a, cTop: sh.b, cSide: sh.b
+    });
+  });
 }
 
 if (params.has("district")) {
