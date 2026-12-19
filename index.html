@@ -619,6 +619,10 @@ function resetWorld() {
 }
 
 function addScenery(z) {
+  // ساحة فاضية حوالين المزلقان: مفيش محلات تقف قدام القطر وتخبّيه
+  for (const it of S.scenery) {
+    if (it.kind === "crossing" && Math.abs(z - it.z) < 11) return;
+  }
   const side = Math.random() < 0.5 ? -1 : 1;
   // المباني الرمادية اتشالت: الشارع بيتقري من المحلات والسكاي لاين
   const kind = pick(GREY ? THEME.mix : (THEME.mixNoGrey || THEME.mix));
