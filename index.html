@@ -266,6 +266,11 @@ const SHOP_ZONES = {
   park: [0, 7, 8, 3, 9],      // الحديقة: بيوت وأكل شعبي وكافيه
   night: [1, 5, 3, 9, 4]      // بالليل: مطاعم وكبابجي وكافيه وجيم
 };
+const SHOP_H = 3.6;   // ارتفاع المحل — واحد لكل المحلات
+function shopW(sh) {
+  // العرض بيكبر مع طول الاسم بس، مش أكتر، فالمحل يفضل صغير والاسم ياخد نفس الحجم
+  return clamp(4.2 + (sh.name.length - 8) * 0.07, 4.2, 5.3);
+}
 let lastShop = null;
 function pickShop() {
   const zone = SHOP_ZONES[ORDER[S.district]];
@@ -599,10 +604,12 @@ function addScenery(z) {
     item.neon = pick(["#ff5db1", "#6ef0ff", "#ffd166", "#8f7bff", "#5dff9f"]);
   } else if (kind === "shop") {
     item.shop = pickShop();
-    item.w = rnd(5.2, 7.0);
-    item.h = rnd(4.0, 5.2);
-    item.d = rnd(3.8, 5.4);
-    item.x = side * (ROAD_HALF + 2.8 + rnd(0.2, 0.9));
+    // ارتفاع واحد لكل المحلات عشان حجم حروف اللافتة يطلع واحد على كل مبنى
+    item.h = SHOP_H;
+    item.d = rnd(3.0, 3.9);
+    item.w = shopW(item.shop);
+    // بعيد عن الطريق شوية — الرصيف قدامها فاضي
+    item.x = side * (ROAD_HALF + 1.7 + item.w / 2 + rnd(0, 0.45));
     item.cFront = item.shop.a;
     item.cTop = item.shop.b;
     item.cSide = item.shop.b;
@@ -1090,6 +1097,20 @@ function shade(hex, k) {
   return "rgb(" + r + "," + g + "," + b + ")";
 }
 
+function signLines(ctx, name, maxW) {
+  if (ctx.measureText(name).width <= maxW) return [name];
+  const parts = name.split(" ");
+  if (parts.length < 2) return [name];
+  let best = null, bestD = 1e9;
+  for (let i = 1; i < parts.length; i++) {
+    const a = parts.slice(0, i).join(" "), b = parts.slice(i).join(" ");
+    const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width;
+    const d = Math.abs(wa - wb);
+    if (wa <= maxW && wb <= maxW && d < bestD) { bestD = d; best = [a, b]; }
+  }
+  return best || [name];
+}
+
 function drawShopFront(it) {
   const sh = it.shop;
   const dk = THEME.bld || 1;
@@ -1097,7 +1118,7 @@ function drawShopFront(it) {
     shade(it.cFront, dk), shade(it.cTop, dk), shade(it.cSide, dk));
   if (f.w < 12) return;
   const fx = f.x, fy = f.y, fw = f.w, fh = f.h;
-  const gy = fy + fh * 0.44, gh = fh * 0.56;
+  const gy = fy + fh * 0.40, gh = fh * 0.60;
 
   // شبابيك الدور اللي فوق
   if (fh * 0.44 > 10) {
@@ -1120,17 +1141,17 @@ function drawShopFront(it) {
   ctx.fillStyle = shade("#eef1f6", Math.min(1, dk + 0.12));
   ctx.fillRect(fx + fw * 0.02, gy, fw * 0.96, gh);
 
-  // اللافتة — بتخف مع خروجها من الكادر بدل ما تقطع الاسم
-  const sgnX = fx + fw * 0.05, sgnW = fw * 0.9;
-  const sgnY = gy + gh * 0.03, sgnH = gh * 0.4;
+  // اللافتة — حجم حرف واحد على كل المحلات، والاسم بيخف بدل ما يتقطع على طرف الشاشة
+  const sgnX = fx + fw * 0.04, sgnW = fw * 0.92;
+  const sgnY = gy + gh * 0.02, sgnH = gh * 0.72;
   const baseA = ctx.globalAlpha;
   if (dk < 0.75) { ctx.save(); ctx.shadowColor = sh.text; ctx.shadowBlur = Math.max(4, sgnH * 0.5); }
   ctx.fillStyle = sh.sign;
-  rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.16)); ctx.fill();
+  rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.1)); ctx.fill();
   if (dk < 0.75) ctx.restore();
   ctx.strokeStyle = sh.text;
-  ctx.lineWidth = Math.max(1, sgnH * 0.055);
-  rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.16)); ctx.stroke();
+  ctx.lineWidth = Math.max(1, sgnH * 0.04);
+  rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.1)); ctx.stroke();
   if (sgnW > 26) {
     ctx.save();
     ctx.beginPath(); ctx.rect(sgnX + sgnW * 0.02, sgnY, sgnW * 0.96, sgnH); ctx.clip();
@@ -1138,30 +1159,33 @@ function drawShopFront(it) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.direction = "rtl";
-    // الاسم بيتظبط على الجزء الظاهر من اللافتة، فمش بيتقطع على طرف الشاشة
+    // الاسم على قد الجزء الظاهر من اللافتة، وبيهخف لما اللافتة تخرج من الكادر
     const visL2 = Math.max(sgnX + sgnW * 0.02, 0);
     const visR2 = Math.min(sgnX + sgnW * 0.98, W);
     const span2 = Math.max(0, visR2 - visL2);
-    let fs = sgnH * 0.74;
+    const fs = Math.max(6, sgnH * 0.33);
     ctx.font = "900 " + fs.toFixed(1) + "px 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif";
-    let tw2 = ctx.measureText(sh.name).width;
-    const fit = span2 * 0.92;
-    if (fit > 0 && tw2 > fit) {
-      fs = Math.max(5, fs * fit / tw2);
-      ctx.font = "900 " + fs.toFixed(1) + "px 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif";
-      tw2 = ctx.measureText(sh.name).width;
-    }
-    const nameA = clamp((span2 - 18) / 22, 0, 1);
-    if (nameA > 0.02 && tw2 > 0 && tw2 <= span2) {
-      const cx2 = clamp(sgnX + sgnW / 2, visL2 + tw2 / 2, visR2 - tw2 / 2);
-      ctx.globalAlpha = baseA * nameA;
-      ctx.fillText(sh.name, cx2, sgnY + sgnH * 0.54);
+    const lines = signLines(ctx, sh.name, sgnW * 0.9);
+    let twMax = 0;
+    for (const ln of lines) twMax = Math.max(twMax, ctx.measureText(ln).width);
+    // الاسم بيخف مع خروج اللافتة من الكادر بدل ما يتقطع وهو واضح
+    const visFrac = sgnW > 0 ? span2 / sgnW : 0;
+    const plateA = clamp((visFrac - 0.35) / 0.45, 0, 1);
+    const fitA = twMax > 0 ? Math.min(plateA, clamp((span2 - twMax * 0.5) / (twMax * 0.5), 0, 1)) : 0;
+    if (fitA > 0.02) {
+      const cx2 = clamp(sgnX + sgnW / 2, visL2 + twMax / 2, visR2 - twMax / 2);
+      ctx.globalAlpha = baseA * fitA;
+      const nl = lines.length;
+      for (let i = 0; i < nl; i++) {
+        const yy = nl === 1 ? sgnY + sgnH * 0.54 : sgnY + sgnH * (0.30 + i * 0.42);
+        ctx.fillText(lines[i], cx2, yy);
+      }
     }
     ctx.globalAlpha = baseA;
     ctx.restore();
   }
   // مظلة مخططة
-  const awY = gy + gh * 0.36, awH = Math.max(1.5, gh * 0.11);
+  const awY = gy + gh * 0.76, awH = Math.max(1.5, gh * 0.09);
   const stripes = Math.max(4, Math.round(fw / 12));
   for (let i = 0; i < stripes; i++) {
     ctx.fillStyle = shade(sh.awn[i % 2], Math.min(1, dk + 0.18));
@@ -1943,10 +1967,22 @@ function singPhrase(dest) {
     o.start(bt); o.stop(bt + 0.42);
   }
 }
-/* موسيقى الخلفية: لحن متكوّن بدرامز وبيس، بيلف على نفسه */
-const bgMusic = mkAudio("music.mp3");
+/* موسيقى الخلفية: لكل اسم أغنيتها — شيماء ليها أغنيتها، وشهد على موسيقى اللعبة */
+const MUSIC_SRC = { shaimaa: "shaimaa.mp3", shahd: "music.mp3" };
+let musicSrc = MUSIC_SRC.shaimaa;
+const bgMusic = mkAudio(musicSrc);
 bgMusic.loop = true;
 bgMusic.volume = 0.4;
+function setMusicFor(name) {
+  const src = MUSIC_SRC[name] || MUSIC_SRC.shaimaa;
+  if (src === musicSrc) return;
+  musicSrc = src;
+  try { bgMusic.pause(); } catch (e) { }
+  bgMusic.src = src;
+  bgMusic.loop = true;
+  bgMusic.volume = 0.4;
+  try { bgMusic.load(); } catch (e) { }
+}
 function startMusic() {
   if (!soundOn) return;
   try {
@@ -2221,6 +2257,7 @@ function applyName(name, persist) {
     c.classList.toggle("on", c.dataset.name === PICK);
   }
   loadClips();
+  setMusicFor(PICK);
   loadBest();
   paintBank();
   if (persist) { try { localStorage.setItem("shaimaa.name", PICK); } catch (e) { } }
@@ -2306,10 +2343,13 @@ function gameOver() {
 }
 
 const sndBtn = document.getElementById("sndBtn");
+try { if (localStorage.getItem("shaimaa.sound") === "0") soundOn = false; } catch (e) { }
+sndBtn.textContent = soundOn ? "🔊" : "🔇";
 sndBtn.addEventListener("click", e => {
   e.stopPropagation();
   soundOn = !soundOn;
   sndBtn.textContent = soundOn ? "🔊" : "🔇";
+  try { localStorage.setItem("shaimaa.sound", soundOn ? "1" : "0"); } catch (e) { }
   if (!soundOn) { stopSong(); if ("speechSynthesis" in window) speechSynthesis.cancel(); }
   else startSong();
 });
@@ -2331,6 +2371,7 @@ document.getElementById("homeBtn").addEventListener("click", () => {
 const params = new URLSearchParams(location.search);
 const DEMO = params.has("demo");
 const BENCH = params.has("bench");
+const FREEZE = params.has("freeze");
 
 function autopilot() {
   // مساعد بسيط للديمو: يختار حارة فاضية
@@ -2363,7 +2404,7 @@ function frame(now) {
   S.t += (S.mode === "play" ? 0 : dt);
   if (S.mode === "play") {
     if (DEMO) autopilot();
-    update(dt);
+    if (!FREEZE) update(dt);
     updateHud(false);
   } else {
     S.runPhase += dt * 2.2;
@@ -2465,6 +2506,37 @@ if (params.has("shop")) {
   S.mode = "menu";
 }
 
+if (params.has("signtest")) {
+  const s2 = focal / 20;
+  const out = [];
+  for (const sh of SHOPS) {
+    const w = shopW(sh), fh = SHOP_H * s2, fw = w * s2;
+    const gh = fh * 0.60, sgnH = gh * 0.72, sgnW = fw * 0.92;
+    const fs = Math.max(6, sgnH * 0.33);
+    ctx.save();
+    ctx.font = "900 " + fs.toFixed(1) + "px 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif";
+    const lines = signLines(ctx, sh.name, sgnW * 0.9);
+    let tw = 0; for (const l of lines) tw = Math.max(tw, ctx.measureText(l).width);
+    out.push(sh.name + " w=" + w.toFixed(1) + " fs=" + fs.toFixed(1) + " plate=" + sgnW.toFixed(0) + " tw=" + tw.toFixed(0) + " fit=" + (tw <= sgnW * 0.9 ? "Y" : "N") + " lines=" + lines.length);
+    ctx.restore();
+  }
+  document.title = out.join(" | ");
+}
+
+if (params.has("musictest")) {
+  const nm = params.get("musictest") || "shaimaa";
+  applyName(nm, false);
+  soundOn = true;
+  startGame();
+  setTimeout(() => {
+    document.title = JSON.stringify({
+      pick: PICK, src: bgMusic.src.split("/").pop(), dur: Math.round((bgMusic.duration || 0) * 100) / 100,
+      t: Math.round(bgMusic.currentTime * 100) / 100, paused: bgMusic.paused, loop: bgMusic.loop,
+      err: bgMusic.error ? bgMusic.error.code : null
+    });
+  }, 2600);
+}
+
 if (params.has("zonecheck")) {
   document.title = JSON.stringify(Object.keys(SHOP_ZONES).map(k => k + ": " + SHOP_ZONES[k].map(i => SHOPS[i].name).join(" / ")));
 }
@@ -2477,13 +2549,14 @@ if (params.has("shops")) {
   S.scenery.length = 0;
   S.camZ = 300; S.score = 300;
   const ids = (params.get("shops") || "").split(",").filter(x => x !== "");
+  const z0 = parseFloat(params.get("sz") || "19") || 19;
   ids.forEach((n, i) => {
     const sh = SHOPS[parseInt(n, 10) % SHOPS.length];
     const side = i % 2 === 0 ? -1 : 1;
     S.scenery.push({
-      kind: "shop", z: 19 + i * 8, side: side, seed: Math.random(), shop: sh,
-      w: 5.6, h: 4.2, d: 4.4,
-      x: side * (ROAD_HALF + 3.0), cFront: sh.a, cTop: sh.b, cSide: sh.b
+      kind: "shop", z: z0 + i * 8, side: side, seed: Math.random(), shop: sh,
+      w: shopW(sh), h: SHOP_H, d: 3.5,
+      x: side * (ROAD_HALF + 1.7 + shopW(sh) / 2), cFront: sh.a, cTop: sh.b, cSide: sh.b
     });
   });
 }
