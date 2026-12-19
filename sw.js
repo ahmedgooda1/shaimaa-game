@@ -1,5 +1,5 @@
 /* شيماء — لعبة جري: service worker للأوفلاين */
-const VERSION = "shaimaa-v1";
+const VERSION = "shaimaa-v2";
 const CORE = [
   "./",
   "./index.html",
@@ -75,6 +75,47 @@ self.addEventListener("fetch", e => {
   e.respondWith(handle(e, req));
 });
 
+// الصوت في سفاري بيتطلب بـ Range. لازم نرد 206 بالـ Content-Range الصح
+// وإلا العنصر مش بيشتغل خالص (أونلاين الشبكة بترد 206 لوحدها، أوفلاين لازم إحنا نعملها)
+async function serveRange(req, cached) {
+  const buf = await cached.arrayBuffer();
+  const size = buf.byteLength;
+  const ctype = cached.headers.get("Content-Type") || "audio/mpeg";
+  const range = req.headers.get("range");
+  let start = 0, end = size - 1;
+  const m = /bytes=(\d*)-(\d*)/.exec(range || "");
+  if (m) {
+    if (m[1] === "" && m[2] !== "") {
+      const back = parseInt(m[2], 10) || 0;
+      start = Math.max(0, size - back);
+      end = size - 1;
+    } else {
+      start = m[1] === "" ? 0 : parseInt(m[1], 10);
+      end = m[2] === "" ? size - 1 : Math.min(size - 1, parseInt(m[2], 10));
+    }
+  }
+  if (!isFinite(start) || start < 0) start = 0;
+  if (start >= size || end < start) {
+    return new Response(null, {
+      status: 416,
+      statusText: "Range Not Satisfiable",
+      headers: { "Content-Range": "bytes */" + size, "Accept-Ranges": "bytes" }
+    });
+  }
+  const chunk = buf.slice(start, end + 1);
+  return new Response(chunk, {
+    status: 206,
+    statusText: "Partial Content",
+    headers: {
+      "Content-Type": ctype,
+      "Content-Length": String(chunk.byteLength),
+      "Content-Range": "bytes " + start + "-" + end + "/" + size,
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "public, max-age=3600"
+    }
+  });
+}
+
 async function handle(e, req) {
   const cache = await caches.open(VERSION);
   const offline = await isOffline(e);
@@ -83,7 +124,10 @@ async function handle(e, req) {
   if (offline) {
     // من غير شبكة خالص: الكاش بس، وأي حاجة ناقصة تطلع غلط واضح
     const hit = await cache.match(req, { ignoreSearch: true });
-    if (hit) return hit;
+    if (hit) {
+      if (req.headers.get("range")) return serveRange(req, hit);
+      return hit;
+    }
     const shell = await cache.match("./index.html");
     if (isNav && shell) return shell;
     return new Response("offline: not cached", { status: 504, statusText: "offline" });
@@ -109,7 +153,10 @@ async function handle(e, req) {
 
   // باقي الملفات: الكاش الأول
   const hit = await cache.match(req, { ignoreSearch: true });
-  if (hit) return hit;
+  if (hit) {
+    if (req.headers.get("range")) return serveRange(req, hit);
+    return hit;
+  }
   try {
     const res = await fetch(req);
     if (res && res.ok && res.type === "basic") {
