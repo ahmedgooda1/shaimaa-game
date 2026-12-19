@@ -1388,7 +1388,10 @@ function gameOver() {
   sndBtn.classList.remove("on");
   overScreen.classList.remove("hide");
   sfx("hit");
-  setTimeout(() => say("برافو يا شيماء"), 380);
+  setTimeout(() => {
+    if (!soundOn || !praiseClips.length) return;
+    try { praiseClips[0].currentTime = 0; const pr = praiseClips[0].play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { }
+  }, 420);
 }
 
 const sndBtn = document.getElementById("sndBtn");
