@@ -134,7 +134,7 @@ const CFG = {
   gravity: 42,
   jumpV: 13.4,
   slideTime: 0.66,
-  laneLerp: 12,         // نعومة الانتقال بين الحارات
+  laneLerp: 15,         // نعومة الانتقال بين الحارات
   graceTurn: 0.16,      // مهلة: لمسة قبل الدوران بشوية تتحسب
 
   spawnAhead: 62,
@@ -224,32 +224,23 @@ function bakeBg() {
 
   // سما غروب
   const grd = g.createLinearGradient(0, 0, 0, horizon + 2);
-  grd.addColorStop(0, "#0b1230");
-  grd.addColorStop(0.35, "#1d2a5c");
-  grd.addColorStop(0.62, "#5b3f7a");
-  grd.addColorStop(0.82, "#c2665f");
-  grd.addColorStop(1, "#f0a55f");
+  grd.addColorStop(0, "#2c7fd0");
+  grd.addColorStop(0.42, "#5fb0e8");
+  grd.addColorStop(0.74, "#a8d8f2");
+  grd.addColorStop(1, "#e6f2f8");
   g.fillStyle = grd;
   g.fillRect(0, 0, W, horizon + 2);
 
   // شمس غاربة
-  const sx = W * 0.5, sy = horizon * 1.02;
-  const sun = g.createRadialGradient(sx, sy, 2, sx, sy, horizon * 1.5);
-  sun.addColorStop(0, "rgba(255,226,150,.95)");
-  sun.addColorStop(0.14, "rgba(255,190,110,.55)");
-  sun.addColorStop(0.5, "rgba(255,150,90,.16)");
-  sun.addColorStop(1, "rgba(255,150,90,0)");
+  const sx = W * 0.76, sy = horizon * 0.34;
+  const sun = g.createRadialGradient(sx, sy, 2, sx, sy, horizon * 1.15);
+  sun.addColorStop(0, "rgba(255,255,240,1)");
+  sun.addColorStop(0.1, "rgba(255,250,215,.85)");
+  sun.addColorStop(0.45, "rgba(255,246,205,.25)");
+  sun.addColorStop(1, "rgba(255,246,205,0)");
   g.fillStyle = sun;
   g.fillRect(0, 0, W, horizon + 2);
 
-  // نجوم خفيفة فوق
-  g.fillStyle = "rgba(255,255,255,.7)";
-  for (let i = 0; i < 40; i++) {
-    const x = (i * 97 + 31) % W, y = ((i * 53) % Math.max(20, horizon * 0.5));
-    const r = (i % 3 === 0) ? 1.2 : 0.8;
-    g.globalAlpha = 0.25 + ((i * 7) % 10) / 22;
-    g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill();
-  }
   g.globalAlpha = 1;
 
   // أفق مدينة بعيد
@@ -262,7 +253,7 @@ function bakeBg() {
       const w = step * (0.55 + ((i * 71) % 50) / 100);
       const bh = hMin + ((i * 133) % 100) / 100 * (hMax - hMin);
       g.fillRect(x, base - bh, w, bh);
-      g.fillStyle = "rgba(255,214,150,.5)";
+      g.fillStyle = "rgba(255,255,255,.4)";
       for (let wy = base - bh + 8; wy < base - 6; wy += 11) {
         for (let wx = x + 4; wx < x + w - 4; wx += 9) {
           if ((wx * 7 + wy * 3 + i) % 5 < 2) g.fillRect(wx, wy, 3, 4);
@@ -274,22 +265,22 @@ function bakeBg() {
     }
     g.globalAlpha = 1;
   };
-  layer("#242c52", horizon * 0.32, horizon * 0.92, 24, 0.85);
-  layer("#161d3c", horizon * 0.16, horizon * 0.55, 20, 1);
+  layer("#93b6cf", horizon * 0.32, horizon * 0.92, 24, 0.55);
+  layer("#6f96b6", horizon * 0.16, horizon * 0.55, 20, 0.75);
 
   // أرضية المدينة (أسفلت داكن + رصيف)
   const ground = g.createLinearGradient(0, horizon - 2, 0, H);
-  ground.addColorStop(0, "#414253");
-  ground.addColorStop(0.25, "#333444");
-  ground.addColorStop(1, "#20212c");
+  ground.addColorStop(0, "#b6bcc4");
+  ground.addColorStop(0.25, "#a3a9b2");
+  ground.addColorStop(1, "#868c96");
   g.fillStyle = ground;
   g.fillRect(0, horizon - 2, W, H - horizon + 2);
 
   // ضباب عند الأفق
   const hz = g.createLinearGradient(0, horizon - horizon * 0.2, 0, horizon + H * 0.06);
-  hz.addColorStop(0, "rgba(240,170,120,0)");
-  hz.addColorStop(0.55, "rgba(240,170,120,.28)");
-  hz.addColorStop(1, "rgba(240,170,120,0)");
+  hz.addColorStop(0, "rgba(255,255,255,0)");
+  hz.addColorStop(0.55, "rgba(255,255,255,.3)");
+  hz.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = hz;
   g.fillRect(0, horizon - horizon * 0.2, W, horizon * 0.2 + H * 0.06);
 }
@@ -317,9 +308,9 @@ function bakeFade() {
   fadeSprite.width = 8; fadeSprite.height = N;
   const g = fadeSprite.getContext("2d");
   const grd = g.createLinearGradient(0, 0, 0, N);
-  grd.addColorStop(0, "rgba(6,9,18,0)");
-  grd.addColorStop(0.55, "rgba(6,9,18,.34)");
-  grd.addColorStop(1, "rgba(6,9,18,.72)");
+  grd.addColorStop(0, "rgba(12,16,26,0)");
+  grd.addColorStop(0.55, "rgba(12,16,26,.2)");
+  grd.addColorStop(1, "rgba(12,16,26,.5)");
   g.fillStyle = grd;
   g.fillRect(0, 0, 8, N);
 }
@@ -397,13 +388,13 @@ function addScenery(z) {
     item.x = side * (ROAD_HALF + 2.8 + item.w / 2 + rnd(0.3, 1.6));
     item.h = rnd(5.5, 10.5);
     item.d = rnd(4.0, 7.0);
-    item.hue = pick([212, 224, 246, 268, 190]);
+    item.hue = pick([204, 210, 216, 222, 228]);
     item.neon = pick(["#6ef0ff", "#ff5db1", "#ffd166", "#8f7bff"]);
     // صف تاني أغمق ورا الأول
     S.scenery.push({
       kind: "building", z: z + rnd(1, 4), side: side, seed: Math.random(),
       x: item.x + side * rnd(6, 9), w: rnd(3.5, 5.5), h: rnd(8, 15), d: rnd(5, 9),
-      hue: 220, neon: null, back: true
+      hue: 212, neon: null, back: true
     });
   } else if (kind === "lamp") {
     item.x = side * (ROAD_HALF + 0.85);
@@ -654,11 +645,13 @@ function onMove(e) {
   if (!touch) return;
   const t = e.touches ? e.touches[0] : e;
   const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-  const TH = 14;          // سحب قصير يمشي
-  if (Math.abs(dx) > TH && Math.abs(dx) > Math.abs(dy) * 0.7) {
-    moveLane(dx > 0 ? -1 : 1); // RTL: السحب لليمين = حارة لليسار بصريًا
+  const TH = 13;          // سحب قصير يمشي
+  if (Math.abs(dx) > TH && Math.abs(dx) > Math.abs(dy) * 0.62) {
+    // يمين الشاشة = حارة يمين
+    const steps = Math.abs(dx) > 74 ? 2 : 1;
+    moveLane((dx > 0 ? 1 : -1) * steps);
     touch.x = t.clientX; touch.y = t.clientY; touch.fired = true;
-  } else if (Math.abs(dy) > TH && Math.abs(dy) > Math.abs(dx) * 0.7) {
+  } else if (Math.abs(dy) > TH && Math.abs(dy) > Math.abs(dx) * 0.62) {
     if (dy < 0) jump(); else slide();
     touch.y = t.clientY; touch.x = t.clientX; touch.fired = true;
   }
@@ -709,9 +702,9 @@ function drawGround() {
   const near = edgeAt(2), far = edgeAt(CFG.farZ);
 
   // أرضية المدينة على عرض الشاشة كله
-  ctx.fillStyle = "#31323e";
+  ctx.fillStyle = "#9aa0aa";
   ctx.fillRect(0, horizon, W, H - horizon);
-  ctx.fillStyle = "#3a3c4a";
+  ctx.fillStyle = "#b3b9c2";
   ctx.beginPath();
   ctx.moveTo(far.lx - W, far.y); ctx.lineTo(far.rx + W, far.y);
   ctx.lineTo(near.rx + W * 2, near.y); ctx.lineTo(near.lx - W * 2, near.y);
@@ -726,14 +719,14 @@ function drawGround() {
     const z1 = wz + STEP - S.camZ;
     if (z1 <= 1.1) continue;
     const a = edgeAt(z0), b = edgeAt(z1);
-    ctx.fillStyle = (Math.floor(wz / STEP) % 2 === 0) ? "#31333f" : "#2f313c";
+    ctx.fillStyle = (Math.floor(wz / STEP) % 2 === 0) ? "#5f6472" : "#5a5f6c";
     ctx.beginPath();
     ctx.moveTo(b.lx, b.y); ctx.lineTo(b.rx, b.y);
     ctx.lineTo(a.rx, a.y); ctx.lineTo(a.lx, a.y);
     ctx.closePath(); ctx.fill();
 
     if (Math.floor(wz / STEP) % 2 === 0) {
-      ctx.fillStyle = "rgba(255,255,255,.72)";
+      ctx.fillStyle = "rgba(255,255,255,.92)";
       for (const bx of [-CFG.laneW * 0.5, CFG.laneW * 0.5]) {
         const x0n = W * 0.5 + (bx - 0.03) * a.s, x1n = W * 0.5 + (bx + 0.03) * a.s;
         const x0f = W * 0.5 + (bx - 0.03) * b.s, x1f = W * 0.5 + (bx + 0.03) * b.s;
@@ -749,7 +742,7 @@ function drawGround() {
   for (const side of [-1, 1]) {
     const x = side * ROAD_HALF;
     const a = edgeAt(1.6), b = edgeAt(CFG.farZ);
-    ctx.fillStyle = "rgba(110,240,255,.55)";
+    ctx.fillStyle = "rgba(255,255,255,.8)";
     ctx.beginPath();
     ctx.moveTo(W * 0.5 + (x - 0.05) * b.s, b.y);
     ctx.lineTo(W * 0.5 + (x + 0.05) * b.s, b.y);
@@ -770,11 +763,11 @@ function drawScenery() {
 
     if (it.kind === "building") {
       const hue = it.hue;
-      const dim = it.back ? 0.55 : 1;
+      const dim = it.back ? 0.82 : 1;
       const f = drawBox(it.x, 0, it.z, it.w, it.h, it.d,
-        "hsl(" + hue + ",26%," + (17 * dim + 6) + "%)",
-        "hsl(" + hue + ",24%," + (13 * dim + 5) + "%)",
-        "hsl(" + hue + ",26%," + (22 * dim + 6) + "%)");
+        "hsl(" + hue + ",16%," + (58 * dim) + "%)",
+        "hsl(" + hue + ",18%," + (70 * dim) + "%)",
+        "hsl(" + hue + ",16%," + (46 * dim) + "%)");
       if (f.w > 12) {
         // شبابيك مولّعة
         const cols = Math.max(2, Math.round(f.w / Math.max(6, sc * 0.28)));
@@ -782,17 +775,17 @@ function drawScenery() {
         const cw = f.w / cols * 0.52, ch = f.h / rows * 0.5;
         for (let i = 0; i < cols; i++) {
           for (let j = 0; j < rows; j++) {
-            const lit = ((i * 7 + j * 13 + Math.floor(it.seed * 100)) % 5) < 2;
+            const lit = ((i * 7 + j * 13 + Math.floor(it.seed * 100)) % 5) < 3;
             if (!lit) continue;
-            ctx.fillStyle = (i + j) % 7 === 0 ? "rgba(255,224,160,.85)" : "rgba(255,206,138,.55)";
+            ctx.fillStyle = (i + j) % 7 === 0 ? "rgba(44,68,102,.62)" : "rgba(52,78,112,.46)";
             ctx.fillRect(f.x + (i + 0.24) * (f.w / cols), f.y + (j + 0.24) * (f.h / rows), cw, ch);
           }
         }
         // لافتة نيون
         if (!it.neon) { ctx.globalAlpha = 1; continue; }
         ctx.fillStyle = it.neon;
-        ctx.globalAlpha = fade * 0.85;
-        ctx.fillRect(f.x + f.w * 0.16, f.y + f.h * 0.72, f.w * 0.68, Math.max(2, f.h * 0.035));
+        ctx.globalAlpha = fade * 0.9;
+        ctx.fillRect(f.x + f.w * 0.1, f.y + f.h * 0.74, f.w * 0.8, Math.max(3, f.h * 0.05));
         ctx.globalAlpha = fade;
       }
     } else if (it.kind === "lamp") {
@@ -803,27 +796,23 @@ function drawScenery() {
       const armX = p.x + dir * 0.85 * sc;
       ctx.strokeStyle = "#2b3040"; ctx.lineWidth = Math.max(2, 0.08 * sc);
       ctx.beginPath(); ctx.moveTo(p.x, p.y - poleH); ctx.lineTo(armX, p.y - poleH + 0.1 * sc); ctx.stroke();
-      const gs = 3.2 * sc;
-      ctx.drawImage(glowSprite, armX - gs / 2, p.y - poleH + 0.1 * sc - gs / 2, gs, gs);
-      // بركة نور على الأسفلت
-      ctx.globalAlpha = fade * 0.3;
-      ctx.fillStyle = "#ffe6b0";
+      ctx.globalAlpha = fade * 0.16;
+      ctx.fillStyle = "#5a6070";
       ctx.beginPath();
-      ctx.ellipse(armX, p.y + 0.1 * sc, 1.1 * sc, 0.28 * sc, 0, 0, 6.3); ctx.fill();
+      ctx.ellipse(armX, p.y + 0.1 * sc, 1.1 * sc, 0.24 * sc, 0, 0, 6.3); ctx.fill();
       ctx.globalAlpha = fade;
-      ctx.fillStyle = "#fff3cf";
+      ctx.fillStyle = "#cfd6de";
       ctx.beginPath(); ctx.arc(armX, p.y - poleH + 0.1 * sc, Math.max(1.6, 0.09 * sc), 0, 6.3); ctx.fill();
     } else if (it.kind === "sign") {
       if (it.z < 9) continue;
       const w = Math.min(1.1 * sc, W * 0.34), h = w * 0.62, y = p.y - 3.2 * sc;
-      ctx.fillStyle = "rgba(10,12,22,.92)";
+      ctx.fillStyle = "#3f4654";
       rr(ctx, p.x - w / 2, y, w, h, Math.max(2, w * 0.08)); ctx.fill();
       ctx.strokeStyle = it.neon; ctx.lineWidth = Math.max(1.5, w * 0.045);
       rr(ctx, p.x - w / 2, y, w, h, Math.max(2, w * 0.08)); ctx.stroke();
-      const gs = 2.2 * sc;
-      ctx.globalAlpha = fade * 0.5;
-      ctx.drawImage(glowSprite, p.x - gs / 2, y + h / 2 - gs / 2, gs, gs);
       ctx.globalAlpha = fade;
+      ctx.fillStyle = "#ffffff";
+      rr(ctx, p.x - w * 0.4, y + h * 0.22, w * 0.8, h * 0.56, Math.max(1.5, h * 0.08)); ctx.fill();
       ctx.fillStyle = it.neon;
       ctx.fillRect(p.x - w * 0.28, y + h * 0.34, w * 0.56, Math.max(1.5, h * 0.1));
       ctx.fillRect(p.x - w * 0.18, y + h * 0.58, w * 0.36, Math.max(1.5, h * 0.1));
@@ -1209,6 +1198,81 @@ function sfx(kind, p) {
   else if (kind === "hit") { tone(180, 0.28, "square", 0.1, 70); tone(90, 0.3, "sine", 0.08, 50); }
   else if (kind === "start") { tone(520, 0.12, "triangle", 0.08, 780); setTimeout(() => tone(780, 0.16, "triangle", 0.08, 1040), 110); }
 }
+/* ===== غنية الاسم: صوت مغنّى بالـ formants، كله من غير ملفات ===== */
+let songTimer = null, songMaster = null;
+function songBus() {
+  const a = ac(); if (!a) return null;
+  if (!songMaster) {
+    songMaster = a.createGain();
+    songMaster.gain.value = 0.16;
+    songMaster.connect(a.destination);
+  }
+  return a;
+}
+function singNote(a, t, freq, dur, vowel, gain) {
+  const o = a.createOscillator();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(freq, t);
+  // فيبراتو خفيف
+  const lfo = a.createOscillator(), lg = a.createGain();
+  lfo.frequency.value = 5.2;
+  lg.gain.value = freq * 0.011;
+  lfo.connect(lg); lg.connect(o.frequency);
+  lfo.start(t); lfo.stop(t + dur + 0.06);
+
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.05);
+  g.gain.setValueAtTime(gain, t + dur * 0.72);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(songMaster);
+
+  const formants = vowel === "i" ? [[330, 8, 1], [2350, 12, 0.55]] : [[760, 7, 1], [1180, 10, 0.7]];
+  for (const [f, q, amp] of formants) {
+    const bp = a.createBiquadFilter();
+    bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q;
+    const fg = a.createGain(); fg.gain.value = amp;
+    o.connect(bp); bp.connect(fg); fg.connect(g);
+  }
+  o.start(t); o.stop(t + dur + 0.06);
+}
+function singPhrase() {
+  if (!soundOn) return;
+  const a = songBus(); if (!a) return;
+  const t0 = a.currentTime + 0.06;
+  // «شيـ ـماء» على مقام بسيط
+  const line = [
+    [392, 0.30, "i", 0.5], [466, 0.26, "i", 0.5], [523, 0.46, "a", 0.55],
+    [466, 0.26, "a", 0.45], [392, 0.30, "a", 0.45], [349, 0.70, "a", 0.5]
+  ];
+  let t = t0;
+  for (const [f, d, v, gn] of line) {
+    singNote(a, t, f, d, v, gn * 0.5);
+    t += d + 0.02;
+  }
+  // دندنة بسيطة ورا الاسم
+  const bass = [196, 174, 196, 262];
+  for (let i = 0; i < bass.length; i++) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = "triangle"; o.frequency.value = bass[i];
+    const bt = t0 + 1.9 + i * 0.42;
+    g.gain.setValueAtTime(0.0001, bt);
+    g.gain.exponentialRampToValueAtTime(0.12, bt + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, bt + 0.38);
+    o.connect(g); g.connect(songMaster);
+    o.start(bt); o.stop(bt + 0.4);
+  }
+}
+function startSong() {
+  stopSong();
+  if (!soundOn) return;
+  setTimeout(singPhrase, 420);
+  songTimer = setInterval(singPhrase, 17000);
+}
+function stopSong() {
+  if (songTimer) { clearInterval(songTimer); songTimer = null; }
+}
+
 function say(text, vol) {
   if (!soundOn || !("speechSynthesis" in window)) return;
   try {
@@ -1267,7 +1331,7 @@ function startGame() {
   updateHud(true);
   updateCombo();
   sfx("start");
-  say("شيماء، يلا نجري");
+  startSong();
 }
 
 function gameOver() {
@@ -1280,6 +1344,7 @@ function gameOver() {
   document.getElementById("bestStart").textContent = arNum(best);
   const msgs = ["جري وحش", "كنتِ سريعة", "تاني أحسن", "السرعة دي حلوة"];
   document.getElementById("overMsg").textContent = msgs[(Math.random() * msgs.length) | 0];
+  stopSong();
   hud.classList.remove("on");
   sndBtn.classList.remove("on");
   overScreen.classList.remove("hide");
@@ -1292,7 +1357,8 @@ sndBtn.addEventListener("click", e => {
   e.stopPropagation();
   soundOn = !soundOn;
   sndBtn.textContent = soundOn ? "🔊" : "🔇";
-  if (!soundOn && "speechSynthesis" in window) speechSynthesis.cancel();
+  if (!soundOn) { stopSong(); if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+  else startSong();
 });
 document.getElementById("playBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);
