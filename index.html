@@ -1380,7 +1380,9 @@ function drawCrossing(it) {
 }
 
 function drawScenery() {
-  const list = S.scenery.slice().sort((x, y) => y.z - x.z);
+  // المزلقان بيترسم بعد أي حاجة في نفس عمقه: القطر لازم يحجب اللي وراه (محلات/مباني)
+  const depth = it => it.z - (it.kind === "crossing" ? 5 : 0);
+  const list = S.scenery.slice().sort((x, y) => depth(y) - depth(x));
   for (const it of list) {
     if (it.z > CFG.farZ || it.z < 3.4) continue;
     const p = proj(it.x, 0, it.z);
