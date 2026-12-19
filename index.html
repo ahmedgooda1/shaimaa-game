@@ -50,6 +50,13 @@
     -webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 0 22px rgba(56,214,255,.5)) drop-shadow(0 4px 10px rgba(0,0,0,.5));margin:4px 0 6px}
   .sub{font-size:15px;opacity:.82;margin-bottom:18px;font-weight:700}
+  .chips{display:flex;gap:10px;justify-content:center;margin:2px 0 16px}
+  .chip{flex:1;max-width:150px;padding:11px 8px;border-radius:16px;font-family:inherit;font-size:18px;font-weight:900;
+    color:#cfe6ff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);cursor:pointer;
+    transition:transform .1s,background .15s,color .15s,box-shadow .15s}
+  .chip.on{color:#04202e;background:linear-gradient(180deg,#6ef0ff,#2bb8ff);border-color:#6ef0ff;
+    box-shadow:0 0 18px rgba(56,214,255,.45)}
+  .chip:active{transform:scale(.97)}
   .btn{display:block;width:100%;border:0;border-radius:20px;padding:17px 18px;font-size:21px;font-weight:900;
     font-family:inherit;color:#26102a;cursor:pointer;
     background:linear-gradient(180deg,#6ef0ff,#2bb8ff);
@@ -86,8 +93,12 @@
 <div class="screen" id="startScreen">
   <div class="card">
     <div class="sub" style="margin:0 0 2px">هدية ليكي</div>
-    <div class="name">شيماء</div>
+    <div class="name" id="titleName">شيماء</div>
     <div class="sub">لعبة جري في شوارع المدينة</div>
+    <div class="chips" id="nameChips">
+      <button class="chip on" data-name="shaimaa">شيماء</button>
+      <button class="chip" data-name="shahd">شهد</button>
+    </div>
     <button class="btn" id="playBtn">يلا نجري</button>
     <div class="hint">
       <b>اسحبي</b> يمين وشمال تغيّري الحارة · <b>ارفعي</b> تنطّي · <b>انزلي</b> تتزحلقي<br>
@@ -1209,25 +1220,54 @@ function sfx(kind, p) {
 /* ===== غنية الاسم: صوت مغنّى بالـ formants، كله من غير ملفات ===== */
 let songTimer = null, songMaster = null;
 
-/* أصوات المدح — ملفات mp3 جانب الصفحة */
-const PRAISE = ["praise1.mp3", "praise2.mp3", "praise3.mp3", "praise4.mp3"];
-const praiseClips = [];
-let praiseIdx = 0, praiseCool = 0;
-function loadPraise() {
-  for (const src of PRAISE) {
-    const a = new Audio();
-    a.src = src;
-    a.preload = "auto";
-    a.volume = 0.95;
-    praiseClips.push(a);
+/* أسماء اللعبة: لكل اسم صوته ومدحه ولحنه */
+const NAMES = {
+  shaimaa: {
+    label: "شيماء",
+    praise: ["praise1.mp3", "praise2.mp3", "praise3.mp3", "praise4.mp3"],
+    bravo: "praise1.mp3",
+    again: null,
+    start: null,
+    song: [[392, 0.32, "i", 0.30], [466, 0.28, "i", 0.30], [523, 0.50, "a", 0.34],
+           [466, 0.28, "a", 0.28], [392, 0.32, "a", 0.28], [349, 0.80, "a", 0.32]]
+  },
+  shahd: {
+    label: "شهد",
+    praise: ["shahd_p1.mp3", "shahd_p2.mp3", "shahd_p3.mp3", "shahd_p4.mp3", "shahd_p5.mp3"],
+    bravo: "shahd_p2.mp3",
+    again: "shahd_again.mp3",
+    start: "shahd_start.mp3",
+    song: [[440, 0.30, "a", 0.30], [392, 0.26, "a", 0.30], [440, 0.30, "a", 0.30], [349, 0.78, "a", 0.32]]
   }
+};
+let PICK = "shaimaa";
+let praiseClips = [], praiseIdx = 0, praiseCool = 0;
+let bravoClip = null, againClip = null, startClip = null;
+function mkAudio(src) {
+  if (!src) return null;
+  const a = new Audio();
+  a.src = src;
+  a.preload = "auto";
+  a.volume = 0.95;
+  return a;
+}
+function loadClips() {
+  const n = NAMES[PICK];
+  praiseClips = n.praise.map(mkAudio);
+  bravoClip = mkAudio(n.bravo);
+  againClip = mkAudio(n.again);
+  startClip = mkAudio(n.start);
+}
+function playClip(a) {
+  if (!a || !soundOn) return;
+  try { a.currentTime = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { }
 }
 function praise() {
   if (!soundOn || praiseCool > 0 || !praiseClips.length) return;
   const a = praiseClips[praiseIdx % praiseClips.length];
   praiseIdx++;
   praiseCool = 7;
-  try { a.currentTime = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { }
+  playClip(a);
 }
 function songBus() {
   const a = ac(); if (!a) return null;
@@ -1275,11 +1315,7 @@ function singNote(a, dest, t, freq, dur, vowel, gain) {
   src.start(t); src.stop(t + dur + 0.05);
 }
 function songNotes() {
-  // «شيـ ـماء» على لحن صغير
-  return [
-    [392, 0.32, "i", 0.30], [466, 0.28, "i", 0.30], [523, 0.50, "a", 0.34],
-    [466, 0.28, "a", 0.28], [392, 0.32, "a", 0.28], [349, 0.80, "a", 0.32]
-  ];
+  return NAMES[PICK].song;
 }
 function singPhrase(dest) {
   if (!soundOn) return;
@@ -1355,12 +1391,32 @@ function updateHud(force) {
 }
 
 let best = 0;
-try { best = parseInt(localStorage.getItem("shaimaa.best") || "0", 10) || 0; } catch (e) { }
-document.getElementById("bestStart").textContent = arNum(best);
+function bestKey() { return "shaimaa.best." + PICK; }
+function loadBest() {
+  best = 0;
+  try { best = parseInt(localStorage.getItem(bestKey()) || "0", 10) || 0; } catch (e) { }
+  document.getElementById("bestStart").textContent = arNum(best);
+}
+function applyName(name, persist) {
+  PICK = NAMES[name] ? name : "shaimaa";
+  document.getElementById("titleName").textContent = NAMES[PICK].label;
+  for (const c of document.querySelectorAll("#nameChips .chip")) {
+    c.classList.toggle("on", c.dataset.name === PICK);
+  }
+  loadClips();
+  loadBest();
+  if (persist) { try { localStorage.setItem("shaimaa.name", PICK); } catch (e) { } }
+}
+let savedName = "shaimaa";
+try { savedName = localStorage.getItem("shaimaa.name") || "shaimaa"; } catch (e) { }
+applyName(savedName, false);
+for (const c of document.querySelectorAll("#nameChips .chip")) {
+  c.addEventListener("click", () => applyName(c.dataset.name, true));
+}
 
 function startGame() {
   ac();
-  if (!praiseClips.length) loadPraise();
+  if (!praiseClips.length) loadClips();
   resetWorld();
   S.mode = "play";
   lastHud = -1;
@@ -1372,13 +1428,19 @@ function startGame() {
   updateHud(true);
   updateCombo();
   sfx("start");
-  startSong();
+  if (startClip) {
+    // الاسم اللي ليه تسجيل: بنسمع الترحيب الأول، وبعدين الغنية
+    playClip(startClip);
+    setTimeout(() => { if (S.mode === "play") startSong(); }, 2600);
+  } else {
+    startSong();
+  }
 }
 
 function gameOver() {
   S.mode = "over";
   const sc = Math.floor(S.score);
-  if (sc > best) { best = sc; try { localStorage.setItem("shaimaa.best", String(best)); } catch (e) { } }
+  if (sc > best) { best = sc; try { localStorage.setItem(bestKey(), String(best)); } catch (e) { } }
   document.getElementById("finalScore").textContent = arNum(sc);
   document.getElementById("finalCoins").textContent = arNum(S.coins);
   document.getElementById("bestScore").textContent = arNum(best);
@@ -1390,10 +1452,8 @@ function gameOver() {
   sndBtn.classList.remove("on");
   overScreen.classList.remove("hide");
   sfx("hit");
-  setTimeout(() => {
-    if (!soundOn || !praiseClips.length) return;
-    try { praiseClips[0].currentTime = 0; const pr = praiseClips[0].play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { }
-  }, 420);
+  setTimeout(() => playClip(bravoClip), 420);
+  if (againClip) setTimeout(() => playClip(againClip), 2100);
 }
 
 const sndBtn = document.getElementById("sndBtn");
