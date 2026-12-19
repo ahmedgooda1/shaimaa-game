@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a2a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>شيماء — لعبة جري</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;height:100%;overflow:hidden;background:#0a0f1e;
+    font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Geeza Pro",system-ui,sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none;
+  }
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #vig{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,0) 55%,rgba(4,8,20,.42) 100%);}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 12px) 0 calc(env(safe-area-inset-left,0px) + 12px);
+    pointer-events:none;color:#fff;font-weight:800;opacity:0;transition:opacity .25s}
+  #hud.on{opacity:1}
+  .pill{background:rgba(10,16,36,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:6px 12px;font-size:17px;
+    text-shadow:0 1px 3px rgba(0,0,0,.4);display:flex;align-items:center;gap:7px;line-height:1.15}
+  .pill small{font-size:12px;opacity:.72;font-weight:700}
+  #hearts{display:flex;gap:4px;font-size:19px;letter-spacing:1px}
+  #hearts i{font-style:normal;transition:transform .18s,opacity .18s}
+  #hearts i.gone{opacity:.22;transform:scale(.8)}
+  #hudMid{display:flex;flex-direction:column;align-items:center;gap:6px}
+  #combo{font-size:13px;font-weight:800;color:#6ef0ff;opacity:0;transition:opacity .2s}
+  #combo.on{opacity:1}
+  /* ---------- screens ---------- */
+  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:calc(env(safe-area-inset-top,0px) + 18px) 20px calc(env(safe-area-inset-bottom,0px) + 18px);
+    z-index:10;transition:opacity .28s;background:linear-gradient(180deg,rgba(8,12,28,.28),rgba(8,12,28,.72))}
+  .screen.hide{opacity:0;pointer-events:none}
+  .card{width:min(430px,100%);background:linear-gradient(165deg,rgba(18,24,44,.95),rgba(9,13,26,.97));
+    border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:26px 22px 22px;text-align:center;color:#fff;
+    box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+  .name{font-size:clamp(52px,17vw,80px);line-height:1;font-weight:900;letter-spacing:.01em;
+    background:linear-gradient(180deg,#ffffff 6%,#9ff5ff 42%,#38d6ff 72%,#7a5cff 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 22px rgba(56,214,255,.5)) drop-shadow(0 4px 10px rgba(0,0,0,.5));margin:4px 0 6px}
+  .sub{font-size:15px;opacity:.82;margin-bottom:18px;font-weight:700}
+  .btn{display:block;width:100%;border:0;border-radius:20px;padding:17px 18px;font-size:21px;font-weight:900;
+    font-family:inherit;color:#26102a;cursor:pointer;
+    background:linear-gradient(180deg,#6ef0ff,#2bb8ff);
+    color:#04202e;
+    box-shadow:0 8px 0 #12719e,0 14px 30px rgba(43,184,255,.35);transition:transform .08s,box-shadow .08s}
+  .btn:active{transform:translateY(4px);box-shadow:0 4px 0 #12719e,0 8px 16px rgba(43,184,255,.3)}
+  .btn.ghost{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.07));
+    color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.28);font-size:17px;padding:14px 18px;margin-top:10px}
+  .btn.ghost:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+  .hint{margin-top:16px;font-size:13.5px;line-height:1.9;opacity:.78;font-weight:700}
+  .hint b{color:#6ef0ff}
+  .best{margin-top:14px;font-size:14px;font-weight:800;opacity:.85}
+  .best span{color:#6ef0ff}
+  .row{display:flex;gap:10px;justify-content:center;margin-top:6px}
+  .stat{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:12px 8px}
+  .stat b{display:block;font-size:26px;font-weight:900;color:#6ef0ff;line-height:1.2}
+  .stat small{font-size:12px;opacity:.75;font-weight:700}
+  .over-title{font-size:32px;font-weight:900;margin:0 0 2px}
+  .over-sub{font-size:15px;opacity:.8;font-weight:700;margin-bottom:16px}
+  .tiny{font-size:11.5px;opacity:.5;margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+
+<div id="hud">
+  <div class="pill"><span id="score">٠</span><small>نقطة</small></div>
+  <div id="hudMid"><div class="pill" style="padding:5px 10px;font-size:15px">🪙 <span id="coins">٠</span></div><div id="combo"></div></div>
+  <div class="pill" id="hearts"><i>❤</i><i>❤</i><i>❤</i></div>
+</div>
+
+<div class="screen" id="startScreen">
+  <div class="card">
+    <div class="sub" style="margin:0 0 2px">هدية ليكي</div>
+    <div class="name">شيماء</div>
+    <div class="sub">لعبة جري في شوارع المدينة</div>
+    <button class="btn" id="playBtn">يلا نجري</button>
+    <div class="hint">
+      <b>اسحبي</b> يمين وشمال تغيّري الحارة · <b>ارفعي</b> تنطّي · <b>انزلي</b> تتزحلقي<br>
+      ولمسة واحدة في أي حتة تنطّي برضه
+    </div>
+    <div class="best">أعلى نتيجة: <span id="bestStart">٠</span></div>
+    <div class="tiny">٣ قلوب — والسرعة بتزيد كل شوية</div>
+  </div>
+</div>
+
+<div class="screen hide" id="overScreen">
+  <div class="card">
+    <div class="over-title">جامدة يا شيماء</div>
+    <div class="over-sub" id="overMsg">جري جميل</div>
+    <div class="row">
+      <div class="stat"><b id="finalScore">٠</b><small>نقطة</small></div>
+      <div class="stat"><b id="finalCoins">٠</b><small>دهب</small></div>
+      <div class="stat"><b id="bestScore">٠</b><small>أحسن نتيجة</small></div>
+    </div>
+    <button class="btn" id="againBtn" style="margin-top:18px">تاني</button>
+    <button class="btn ghost" id="homeBtn">من الأول</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   شيماء — endless runner
+   كل أرقام الصعوبة في مكان واحد: CFG
+   ========================================================================= */
+const CFG = {
+  laneW: 1.05,          // مسافة بين الحارات (وحدات عالم)
+  lanes: [-1, 0, 1],
+  playerZ: 7.0,         // بعد اللاعبة عن الكاميرا
+  camY: 3.05,           // ارتفاع الكاميرا
+  focalK: 0.92,         // البعد البؤري = H * focalK
+  horizonK: 0.355,      // خط الأفق = H * horizonK
+
+  speedStart: 16.0,     // سرعة البداية (وحدة/ثانية)
+  speedMax: 31.0,       // أقصى سرعة
+  accel: 0.17,          // زيادة السرعة كل ثانية
+  speedPerScore: 0.0011,
+
+  gravity: 42,
+  jumpV: 13.4,
+  slideTime: 0.66,
+  laneLerp: 12,         // نعومة الانتقال بين الحارات
+  graceTurn: 0.16,      // مهلة: لمسة قبل الدوران بشوية تتحسب
+
+  spawnAhead: 62,
+  gapMin: 15,           // أقل مسافة بين مجموعات العوائق
+  gapMax: 24,
+
+  hearts: 3,
+  invuln: 1.5,
+  hitSlow: 0.45,        // تبطئة قصيرة بعد الخبطة
+
+  coinValue: 10,
+  distValue: 1,
+  farZ: 80
+};
+
+/* ---------- state ---------- */
+const S = {
+  mode: "menu",       // menu | play | over
+  t: 0, camZ: 0, speed: CFG.speedStart,
+  lane: 1, x: 0, targetX: 0,
+  y: 0, vy: 0, onGround: true,
+  sliding: 0, runPhase: 0, tilt: 0,
+  score: 0, coins: 0, hearts: CFG.hearts, invuln: 0, hitFlash: 0,
+  best: 0, obstacles: [], coinsArr: [], scenery: [], fx: [],
+  nextSpawnZ: 60, nextSceneZ: 20, lastTime: 0, shake: 0,
+  combo: 0, comboT: 0
+};
+
+/* ---------- canvas ---------- */
+const cvs = document.getElementById("c");
+const ctx = cvs.getContext("2d", { alpha: false });
+let W = 0, H = 0, DPR = 1, focal = 600, horizon = 300;
+const bg = document.createElement("canvas");
+const glowSprite = document.createElement("canvas");
+const fadeSprite = document.createElement("canvas");
+const coinSprite = document.createElement("canvas");
+const bushSprite = document.createElement("canvas");
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(1, Math.floor(window.innerWidth));
+  H = Math.max(1, Math.floor(window.innerHeight));
+  cvs.width = Math.floor(W * DPR);
+  cvs.height = Math.floor(H * DPR);
+  cvs.style.width = "100%";
+  cvs.style.height = "100%";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  focal = H * CFG.focalK;
+  horizon = H * CFG.horizonK;
+  bakeBg();
+}
+window.addEventListener("resize", resize);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+setTimeout(resize, 60); setTimeout(resize, 400);
+window.addEventListener("orientationchange", () => setTimeout(resize, 120));
+
+/* ---------- helpers ---------- */
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[(Math.random() * a.length) | 0];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const AR = "٠١٢٣٤٥٦٧٨٩";
+const arNum = n => String(n).replace(/[0-9]/g, d => AR[+d]);
+
+function proj(x, y, z) {
+  const s = focal / (z > 0.35 ? z : 0.35);
+  return { x: W * 0.5 + x * s, y: horizon + (CFG.camY - y) * s, s: s };
+}
+function rr(c, x, y, w, h, r) {
+  r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+/* ---------- baked sprites ---------- */
+function bakeBg() {
+  const dpr = Math.min(DPR, 2);
+  bg.width = Math.round(W * dpr);
+  bg.height = Math.round(H * dpr);
+  const g = bg.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // سما غروب
+  const grd = g.createLinearGradient(0, 0, 0, horizon + 2);
+  grd.addColorStop(0, "#0b1230");
+  grd.addColorStop(0.35, "#1d2a5c");
+  grd.addColorStop(0.62, "#5b3f7a");
+  grd.addColorStop(0.82, "#c2665f");
+  grd.addColorStop(1, "#f0a55f");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, W, horizon + 2);
+
+  // شمس غاربة
+  const sx = W * 0.5, sy = horizon * 1.02;
+  const sun = g.createRadialGradient(sx, sy, 2, sx, sy, horizon * 1.5);
+  sun.addColorStop(0, "rgba(255,226,150,.95)");
+  sun.addColorStop(0.14, "rgba(255,190,110,.55)");
+  sun.addColorStop(0.5, "rgba(255,150,90,.16)");
+  sun.addColorStop(1, "rgba(255,150,90,0)");
+  g.fillStyle = sun;
+  g.fillRect(0, 0, W, horizon + 2);
+
+  // نجوم خفيفة فوق
+  g.fillStyle = "rgba(255,255,255,.7)";
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 97 + 31) % W, y = ((i * 53) % Math.max(20, horizon * 0.5));
+    const r = (i % 3 === 0) ? 1.2 : 0.8;
+    g.globalAlpha = 0.25 + ((i * 7) % 10) / 22;
+    g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill();
+  }
+  g.globalAlpha = 1;
+
+  // أفق مدينة بعيد
+  const base = horizon + 1;
+  const layer = (col, hMin, hMax, step, alpha) => {
+    g.globalAlpha = alpha;
+    g.fillStyle = col;
+    let x = -40, i = 0;
+    while (x < W + 60) {
+      const w = step * (0.55 + ((i * 71) % 50) / 100);
+      const bh = hMin + ((i * 133) % 100) / 100 * (hMax - hMin);
+      g.fillRect(x, base - bh, w, bh);
+      g.fillStyle = "rgba(255,214,150,.5)";
+      for (let wy = base - bh + 8; wy < base - 6; wy += 11) {
+        for (let wx = x + 4; wx < x + w - 4; wx += 9) {
+          if ((wx * 7 + wy * 3 + i) % 5 < 2) g.fillRect(wx, wy, 3, 4);
+        }
+      }
+      g.fillStyle = col;
+      x += w + step * 0.24;
+      i++;
+    }
+    g.globalAlpha = 1;
+  };
+  layer("#242c52", horizon * 0.32, horizon * 0.92, 24, 0.85);
+  layer("#161d3c", horizon * 0.16, horizon * 0.55, 20, 1);
+
+  // أرضية المدينة (أسفلت داكن + رصيف)
+  const ground = g.createLinearGradient(0, horizon - 2, 0, H);
+  ground.addColorStop(0, "#3a3a4e");
+  ground.addColorStop(0.25, "#2c2d3c");
+  ground.addColorStop(1, "#1a1b26");
+  g.fillStyle = ground;
+  g.fillRect(0, horizon - 2, W, H - horizon + 2);
+
+  // ضباب عند الأفق
+  const hz = g.createLinearGradient(0, horizon - horizon * 0.2, 0, horizon + H * 0.06);
+  hz.addColorStop(0, "rgba(240,170,120,0)");
+  hz.addColorStop(0.55, "rgba(240,170,120,.28)");
+  hz.addColorStop(1, "rgba(240,170,120,0)");
+  g.fillStyle = hz;
+  g.fillRect(0, horizon - horizon * 0.2, W, horizon * 0.2 + H * 0.06);
+}
+
+function bakeCoin() {
+  const S0 = 128;
+  coinSprite.width = coinSprite.height = S0;
+  const g = coinSprite.getContext("2d");
+  const c = S0 / 2;
+  const grd = g.createRadialGradient(c - 10, c - 12, 4, c, c, c * 0.94);
+  grd.addColorStop(0, "#fff8cf");
+  grd.addColorStop(0.35, "#ffd85c");
+  grd.addColorStop(0.78, "#f0a419");
+  grd.addColorStop(1, "#b86f06");
+  g.fillStyle = grd;
+  g.beginPath(); g.arc(c, c, c * 0.92, 0, 6.3); g.fill();
+  g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 3;
+  g.beginPath(); g.arc(c, c, c * 0.72, 0, 6.3); g.stroke();
+  g.fillStyle = "rgba(255,255,255,.85)";
+  g.beginPath(); g.ellipse(c - 12, c - 16, 13, 20, -0.5, 0, 6.3); g.fill();
+}
+
+function bakeFade() {
+  const N = 64;
+  fadeSprite.width = 8; fadeSprite.height = N;
+  const g = fadeSprite.getContext("2d");
+  const grd = g.createLinearGradient(0, 0, 0, N);
+  grd.addColorStop(0, "rgba(6,9,18,0)");
+  grd.addColorStop(0.55, "rgba(6,9,18,.34)");
+  grd.addColorStop(1, "rgba(6,9,18,.72)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 8, N);
+}
+
+function bakeGlow() {
+  const N = 96;
+  glowSprite.width = glowSprite.height = N;
+  const g = glowSprite.getContext("2d");
+  const grd = g.createRadialGradient(N / 2, N / 2, 1, N / 2, N / 2, N / 2);
+  grd.addColorStop(0, "rgba(255,242,196,.85)");
+  grd.addColorStop(0.35, "rgba(255,238,180,.32)");
+  grd.addColorStop(1, "rgba(255,238,180,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, N, N);
+}
+
+function bakeBush() {
+  const w = 160, h = 120;
+  bushSprite.width = w; bushSprite.height = h;
+  const g = bushSprite.getContext("2d");
+  const blobs = [[80, 74, 52], [44, 82, 34], [116, 82, 34], [66, 58, 30], [98, 60, 28]];
+  for (const [x, y, r] of blobs) {
+    const grd = g.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.15, x, y, r);
+    grd.addColorStop(0, "#4f9c4a");
+    grd.addColorStop(0.6, "#2f7a37");
+    grd.addColorStop(1, "#1d5427");
+    g.fillStyle = grd;
+    g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill();
+  }
+  g.fillStyle = "rgba(255,255,255,.14)";
+  g.beginPath(); g.ellipse(60, 46, 16, 9, -0.5, 0, 6.3); g.fill();
+}
+
+resize();
+bakeCoin();
+bakeBush();
+bakeGlow();
+bakeFade();
+
+/* =========================================================================
+   عالم اللعبة
+   ========================================================================= */
+const laneX = i => (i - 1) * CFG.laneW;
+
+function resetWorld() {
+  S.obstacles.length = 0;
+  S.coinsArr.length = 0;
+  S.scenery.length = 0;
+  S.fx.length = 0;
+  S.spawnAcc = 0;
+  S.gap = CFG.gapMax;
+  S.sceneAcc = 0;
+  S.camZ = 0;
+  S.lane = 1; S.x = 0; S.targetX = 0;
+  S.y = 0; S.vy = 0; S.onGround = true; S.sliding = 0;
+  S.speed = CFG.speedStart; S.t = 0;
+  S.score = 0; S.coins = 0; S.hearts = CFG.hearts; S.invuln = 0;
+  S.combo = 0; S.comboT = 0; S.shake = 0; S.hitFlash = 0;
+  for (let i = 0; i < 6; i++) addScenery(CFG.farZ * (0.2 + i * 0.14));
+  // الطريق مش فاضي من الأول
+  for (let z = 22; z < CFG.spawnAhead - 4; z += rnd(17, 25)) spawnGroup(z);
+}
+
+function addScenery(z) {
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const r = Math.random();
+  let kind = "building";
+  if (r < 0.55) kind = "building";
+  else if (r < 0.74) kind = "lamp";
+  else if (r < 0.9) kind = "sign";
+  else kind = "bin";
+  const item = { kind: kind, z: z, side: side, seed: Math.random() };
+  if (kind === "building") {
+    item.w = rnd(2.6, 4.4);
+    item.x = side * (ROAD_HALF + 1.1 + item.w / 2 + rnd(0.2, 1.8));
+    item.h = rnd(6.5, 13.5);
+    item.d = rnd(3.5, 6.5);
+    item.hue = pick([212, 224, 246, 268, 190]);
+    item.neon = pick(["#6ef0ff", "#ff5db1", "#ffd166", "#8f7bff"]);
+  } else if (kind === "lamp") {
+    item.x = side * (ROAD_HALF + 0.85);
+  } else if (kind === "sign") {
+    item.x = side * (ROAD_HALF + 1.0);
+    item.neon = pick(["#ff5db1", "#6ef0ff", "#ffd166", "#8f7bff", "#5dff9f"]);
+  } else {
+    item.x = side * (ROAD_HALF + 0.7);
+  }
+  S.scenery.push(item);
+}
+
+function spawnGroup(z0) {
+  if (z0 === undefined) z0 = CFG.spawnAhead;
+  const ramp = clamp(S.score / 2600, 0, 1);
+  const freeLanes = [0, 1, 2];
+  const r = Math.random();
+
+  if (r < 0.14) {
+    // مجموعة دهب بس — نفس راحة
+  } else if (r < 0.62 || ramp < 0.2) {
+    const lane = freeLanes.splice((Math.random() * 3) | 0, 1)[0];
+    const kind = Math.random();
+    let type = kind < 0.42 ? "low" : kind < 0.74 ? "high" : "block";
+    addObstacle(type, lane, z0);
+  } else {
+    // عائقين وباب واحد مفتوح
+    const openLane = (Math.random() * 3) | 0;
+    for (let l = 0; l < 3; l++) {
+      if (l === openLane) continue;
+      if (Math.random() < 0.72) {
+        const k = Math.random();
+        addObstacle(k < 0.5 ? "low" : "block", l, z0 + rnd(-3, 3));
+      }
+    }
+  }
+
+  // دهب في حارة مفتوحة
+  const busy = new Set(S.obstacles.filter(o => Math.abs(o.z - z0) < 12).map(o => o.lane));
+  const options = [0, 1, 2].filter(l => !busy.has(l));
+  if (options.length) {
+    const lane = pick(options);
+    const n = 3 + ((Math.random() * 3) | 0);
+    const arc = Math.random() < 0.28;
+    for (let i = 0; i < n; i++) {
+      S.coinsArr.push({
+        x: laneX(lane),
+        y: arc ? 0.6 + Math.sin((i / (n - 1)) * Math.PI) * 1.15 : 0.62,
+        z: z0 + i * 1.7,
+        spin: Math.random() * 6.3,
+        got: false
+      });
+    }
+  }
+}
+
+function addObstacle(type, lane, z) {
+  const base = { type: type, lane: lane, z: z, hit: false };
+  if (type === "low") { base.w = 0.78; base.h = 0.78; base.d = 0.8; base.y = 0; }
+  else if (type === "high") { base.w = 0.92; base.h = 1.5; base.d = 0.5; base.y = 1.05; }
+  else { base.w = 0.9; base.h = 2.3; base.d = 1.9; base.y = 0; base.hue = pick([12, 205, 268, 330]); }
+  base.seed = Math.random();
+  S.obstacles.push(base);
+}
+
+/* =========================================================================
+   التحديث
+   ========================================================================= */
+function update(dt) {
+  S.t += dt;
+  const ramp = clamp(S.score / 3000, 0, 1);
+
+  // السرعة: تزيد بالوقت والنقط، وبتبطأ لحظة بعد الخبطة
+  let target = CFG.speedStart + S.t * CFG.accel + S.score * CFG.speedPerScore;
+  target = Math.min(target, CFG.speedMax);
+  if (S.hitSlow > 0) { S.hitSlow -= dt; target *= 0.62; }
+  S.speed = lerp(S.speed, target, 1 - Math.pow(0.001, dt));
+
+  const move = S.speed * dt;
+  S.camZ += move;
+  S.score += move * CFG.distValue;
+
+  // اللاعبة
+  S.x = lerp(S.x, S.targetX, 1 - Math.pow(0.0001, dt));
+  S.tilt = lerp(S.tilt, clamp((S.targetX - S.x) * 2.6, -0.5, 0.5), 1 - Math.pow(0.002, dt));
+
+  if (!S.onGround || S.vy > 0) {
+    S.y += S.vy * dt;
+    S.vy -= CFG.gravity * dt;
+    if (S.y <= 0) { S.y = 0; S.vy = 0; S.onGround = true; S.landT = 0.12; }
+  }
+  if (S.sliding > 0) { S.sliding -= dt; if (S.sliding <= 0 && S.y <= 0) S.sliding = 0; }
+  if (S.invuln > 0) S.invuln -= dt;
+  if (S.hitFlash > 0) S.hitFlash -= dt * 2.6;
+  if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 26);
+  if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { S.combo = 0; updateCombo(); } }
+  if (S.landT > 0) S.landT -= dt;
+
+  S.runPhase += dt * (6.2 + S.speed * 0.55);
+
+  // توليد
+  S.spawnAcc += move;
+  if (S.spawnAcc >= S.gap) {
+    S.spawnAcc = 0;
+    S.gap = lerp(CFG.gapMax, CFG.gapMin, ramp) + rnd(0, lerp(CFG.gapMax - CFG.gapMin, 2, ramp));
+    spawnGroup();
+  }
+  S.sceneAcc += move;
+  if (S.sceneAcc > 7.5) { S.sceneAcc = 0; addScenery(CFG.farZ + rnd(0, 12)); }
+
+  // تحريك العوائق والدهب
+  for (let i = S.obstacles.length - 1; i >= 0; i--) {
+    const o = S.obstacles[i];
+    o.z -= move;
+    if (o.z < 0.6) S.obstacles.splice(i, 1);
+  }
+  for (let i = S.coinsArr.length - 1; i >= 0; i--) {
+    const c = S.coinsArr[i];
+    c.z -= move;
+    c.spin += dt * 5;
+    if (c.z < 0.6) S.coinsArr.splice(i, 1);
+  }
+  for (let i = S.scenery.length - 1; i >= 0; i--) {
+    S.scenery[i].z -= move;
+    if (S.scenery[i].z < 0.8) S.scenery.splice(i, 1);
+  }
+  for (let i = S.fx.length - 1; i >= 0; i--) {
+    const f = S.fx[i];
+    f.life -= dt;
+    f.z -= move * 0.6;
+    f.y += f.vy * dt; f.vy -= 12 * dt;
+    if (f.life <= 0) S.fx.splice(i, 1);
+  }
+
+  collide();
+}
+
+function playerBox() {
+  const sliding = S.sliding > 0 && S.y <= 0.05;
+  return {
+    x: S.x,
+    y: S.y,
+    w: sliding ? 0.92 : 0.62,
+    h: sliding ? 0.55 : 1.45,
+    sliding: sliding
+  };
+}
+
+function collide() {
+  const p = playerBox();
+  const pz = CFG.playerZ;
+
+  for (const o of S.obstacles) {
+    if (o.hit) continue;
+    if (o.z > pz + 1.2 || o.z < pz - 2.2) continue;
+    const halfD = o.d / 2 + 0.32;
+    if (Math.abs(o.z - pz) > halfD) continue;
+
+    // عرض التصادم أرحم من الشكل
+    const hitW = o.w * 0.44 + 0.3;
+    if (Math.abs(p.x - laneX(o.lane)) > hitW) continue;
+
+    let safe = false;
+    if (o.type === "low") safe = p.y > o.h * 0.82;
+    else if (o.type === "high") safe = p.sliding || p.y + p.h < o.y + 0.12;
+    else safe = p.y > o.h * 0.92;
+
+    if (!safe) {
+      o.hit = true;
+      bump(o);
+    }
+  }
+
+  for (const c of S.coinsArr) {
+    if (c.got) continue;
+    if (Math.abs(c.z - pz) > 0.85) continue;
+    if (Math.abs(c.x - S.x) > 0.72) continue;
+    if (Math.abs(c.y - (p.y + p.h * 0.55)) > 1.15) continue;
+    c.got = true;
+    S.coins++;
+    S.score += CFG.coinValue;
+    S.combo++; S.comboT = 2.4;
+    updateCombo();
+    sfx("coin", Math.min(1.6, 0.9 + S.combo * 0.05));
+    for (let i = 0; i < 5; i++) {
+      S.fx.push({ x: c.x, y: c.y, z: c.z, vy: rnd(1, 3.4), vx: rnd(-1.2, 1.2), life: rnd(0.3, 0.6), kind: "spark" });
+    }
+  }
+}
+
+function bump(o) {
+  if (S.invuln > 0) return;
+  S.hearts--;
+  S.invuln = CFG.invuln;
+  S.hitSlow = CFG.hitSlow;
+  S.shake = 9;
+  S.hitFlash = 1;
+  S.combo = 0; S.comboT = 0; updateCombo();
+  sfx("hit");
+  for (let i = 0; i < 12; i++) {
+    S.fx.push({ x: S.x, y: S.y + 0.7, z: CFG.playerZ, vy: rnd(0.5, 4), vx: rnd(-2, 2), life: rnd(0.3, 0.7), kind: "star" });
+  }
+  paintHearts();
+  if (S.hearts <= 0) gameOver();
+}
+
+/* =========================================================================
+   التحكم
+   ========================================================================= */
+function moveLane(dir) {
+  const next = clamp(S.lane + dir, 0, 2);
+  if (next !== S.lane) {
+    S.lane = next;
+    S.targetX = laneX(next);
+    S.grace = CFG.graceTurn;
+    sfx("move");
+  }
+}
+function jump() {
+  if (S.mode !== "play") return;
+  if (S.sliding > 0) { S.sliding = 0; }
+  if (S.onGround) {
+    S.vy = CFG.jumpV;
+    S.onGround = false;
+    sfx("jump");
+  } else if (S.grace > 0) {
+    S.vy = CFG.jumpV; // لمسة قريبة من الأرض تتحسب
+  }
+}
+function slide() {
+  if (S.mode !== "play") return;
+  if (!S.onGround) { S.vy = -14; } // نزول سريع
+  S.sliding = CFG.slideTime;
+  sfx("slide");
+}
+
+let touch = null;
+function onDown(e) {
+  if (S.mode !== "play") return;
+  const t = e.touches ? e.touches[0] : e;
+  touch = { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, t: performance.now(), moved: 0, fired: false };
+}
+function onMove(e) {
+  if (!touch) return;
+  const t = e.touches ? e.touches[0] : e;
+  const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+  const TH = 14;          // سحب قصير يمشي
+  if (Math.abs(dx) > TH && Math.abs(dx) > Math.abs(dy) * 0.7) {
+    moveLane(dx > 0 ? -1 : 1); // RTL: السحب لليمين = حارة لليسار بصريًا
+    touch.x = t.clientX; touch.y = t.clientY; touch.fired = true;
+  } else if (Math.abs(dy) > TH && Math.abs(dy) > Math.abs(dx) * 0.7) {
+    if (dy < 0) jump(); else slide();
+    touch.y = t.clientY; touch.x = t.clientX; touch.fired = true;
+  }
+  touch.moved = Math.max(touch.moved, Math.abs(t.clientX - touch.sx) + Math.abs(t.clientY - touch.sy));
+  if (e.cancelable) e.preventDefault();
+}
+function onUp(e) {
+  if (!touch) return;
+  const dt = performance.now() - touch.t;
+  if (!touch.fired && touch.moved < 26 && dt < 380) jump();
+  touch = null;
+}
+
+cvs.addEventListener("touchstart", onDown, { passive: true });
+cvs.addEventListener("touchmove", onMove, { passive: false });
+cvs.addEventListener("touchend", onUp, { passive: true });
+cvs.addEventListener("touchcancel", () => { touch = null; });
+cvs.addEventListener("mousedown", onDown);
+window.addEventListener("mousemove", onMove);
+window.addEventListener("mouseup", onUp);
+window.addEventListener("keydown", e => {
+  if (e.repeat) return;
+  if (e.key === "ArrowLeft") moveLane(-1);
+  else if (e.key === "ArrowRight") moveLane(1);
+  else if (e.key === "ArrowUp" || e.key === " ") { e.preventDefault(); jump(); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); slide(); }
+  else if (e.key === "Enter" && S.mode !== "play") startGame();
+});
+
+/* =========================================================================
+   الرسم
+   ========================================================================= */
+let grassGrad = null;
+function makeGrads() {
+  grassGrad = ctx.createLinearGradient(0, horizon, 0, H);
+  grassGrad.addColorStop(0, "#7fae6a");
+  grassGrad.addColorStop(0.35, "#6a9d57");
+  grassGrad.addColorStop(1, "#4e7f45");
+}
+const ROAD_HALF = CFG.laneW * 1.62;
+
+function edgeAt(z) {
+  const s = focal / (z > 0.5 ? z : 0.5);
+  return { s: s, y: horizon + CFG.camY * s, lx: W * 0.5 - ROAD_HALF * s, rx: W * 0.5 + ROAD_HALF * s };
+}
+
+function drawGround() {
+  const near = edgeAt(2), far = edgeAt(CFG.farZ);
+
+  // رصيف عريض تحت الطريق
+  ctx.fillStyle = "#3b3d4d";
+  ctx.beginPath();
+  ctx.moveTo(far.lx - 26, far.y); ctx.lineTo(far.rx + 26, far.y);
+  ctx.lineTo(near.rx + 60, near.y); ctx.lineTo(near.lx - 60, near.y);
+  ctx.closePath(); ctx.fill();
+
+  const STEP = 3.2;
+  const first = Math.floor(S.camZ / STEP) * STEP;
+
+  for (let k = 26; k >= 0; k--) {
+    const wz = first + k * STEP;
+    const z0 = Math.max(1.1, wz - S.camZ);
+    const z1 = wz + STEP - S.camZ;
+    if (z1 <= 1.1) continue;
+    const a = edgeAt(z0), b = edgeAt(z1);
+    ctx.fillStyle = (Math.floor(wz / STEP) % 2 === 0) ? "#31333f" : "#2f313c";
+    ctx.beginPath();
+    ctx.moveTo(b.lx, b.y); ctx.lineTo(b.rx, b.y);
+    ctx.lineTo(a.rx, a.y); ctx.lineTo(a.lx, a.y);
+    ctx.closePath(); ctx.fill();
+
+    if (Math.floor(wz / STEP) % 2 === 0) {
+      ctx.fillStyle = "rgba(255,255,255,.72)";
+      for (const bx of [-CFG.laneW * 0.5, CFG.laneW * 0.5]) {
+        const x0n = W * 0.5 + (bx - 0.03) * a.s, x1n = W * 0.5 + (bx + 0.03) * a.s;
+        const x0f = W * 0.5 + (bx - 0.03) * b.s, x1f = W * 0.5 + (bx + 0.03) * b.s;
+        ctx.beginPath();
+        ctx.moveTo(x0f, b.y); ctx.lineTo(x1f, b.y);
+        ctx.lineTo(x1n, a.y); ctx.lineTo(x0n, a.y);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+
+  // حواف نيون على جانبي الطريق
+  for (const side of [-1, 1]) {
+    const x = side * ROAD_HALF;
+    const a = edgeAt(1.6), b = edgeAt(CFG.farZ);
+    ctx.fillStyle = "rgba(110,240,255,.55)";
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5 + (x - 0.05) * b.s, b.y);
+    ctx.lineTo(W * 0.5 + (x + 0.05) * b.s, b.y);
+    ctx.lineTo(W * 0.5 + (x + 0.05) * a.s, a.y);
+    ctx.lineTo(W * 0.5 + (x - 0.05) * a.s, a.y);
+    ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawScenery() {
+  const list = S.scenery.slice().sort((x, y) => y.z - x.z);
+  for (const it of list) {
+    if (it.z > CFG.farZ || it.z < 0.9) continue;
+    const p = proj(it.x, 0, it.z);
+    const sc = p.s;
+    const fade = clamp(1 - (it.z - 55) / 40, 0.15, 1);
+    ctx.globalAlpha = fade;
+
+    if (it.kind === "building") {
+      const hue = it.hue;
+      const f = drawBox(it.x, 0, it.z, it.w, it.h, it.d,
+        "hsl(" + hue + ",26%,17%)", "hsl(" + hue + ",24%,13%)", "hsl(" + hue + ",26%,22%)");
+      if (f.w > 12) {
+        // شبابيك مولّعة
+        const cols = Math.max(2, Math.round(f.w / Math.max(6, sc * 0.28)));
+        const rows = Math.max(2, Math.round(f.h / Math.max(7, sc * 0.34)));
+        const cw = f.w / cols * 0.52, ch = f.h / rows * 0.5;
+        for (let i = 0; i < cols; i++) {
+          for (let j = 0; j < rows; j++) {
+            const lit = ((i * 7 + j * 13 + Math.floor(it.seed * 100)) % 5) < 2;
+            if (!lit) continue;
+            ctx.fillStyle = (i + j) % 7 === 0 ? "rgba(255,224,160,.85)" : "rgba(255,206,138,.55)";
+            ctx.fillRect(f.x + (i + 0.24) * (f.w / cols), f.y + (j + 0.24) * (f.h / rows), cw, ch);
+          }
+        }
+        // لافتة نيون
+        ctx.fillStyle = it.neon;
+        ctx.globalAlpha = fade * 0.85;
+        ctx.fillRect(f.x + f.w * 0.16, f.y + f.h * 0.72, f.w * 0.68, Math.max(2, f.h * 0.035));
+        ctx.globalAlpha = fade;
+      }
+    } else if (it.kind === "lamp") {
+      const poleH = 4.4 * sc, poleW = Math.max(2, 0.1 * sc);
+      ctx.fillStyle = "#2b3040";
+      ctx.fillRect(p.x - poleW / 2, p.y - poleH, poleW, poleH);
+      const dir = it.x > 0 ? -1 : 1;
+      const armX = p.x + dir * 0.85 * sc;
+      ctx.strokeStyle = "#2b3040"; ctx.lineWidth = Math.max(2, 0.08 * sc);
+      ctx.beginPath(); ctx.moveTo(p.x, p.y - poleH); ctx.lineTo(armX, p.y - poleH + 0.1 * sc); ctx.stroke();
+      const gs = 3.2 * sc;
+      ctx.drawImage(glowSprite, armX - gs / 2, p.y - poleH + 0.1 * sc - gs / 2, gs, gs);
+      // بركة نور على الأسفلت
+      ctx.globalAlpha = fade * 0.3;
+      ctx.fillStyle = "#ffe6b0";
+      ctx.beginPath();
+      ctx.ellipse(armX, p.y + 0.1 * sc, 1.1 * sc, 0.28 * sc, 0, 0, 6.3); ctx.fill();
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = "#fff3cf";
+      ctx.beginPath(); ctx.arc(armX, p.y - poleH + 0.1 * sc, Math.max(1.6, 0.09 * sc), 0, 6.3); ctx.fill();
+    } else if (it.kind === "sign") {
+      if (it.z < 9) continue;
+      const w = Math.min(1.1 * sc, W * 0.34), h = w * 0.62, y = p.y - 3.2 * sc;
+      ctx.fillStyle = "rgba(10,12,22,.92)";
+      rr(ctx, p.x - w / 2, y, w, h, Math.max(2, w * 0.08)); ctx.fill();
+      ctx.strokeStyle = it.neon; ctx.lineWidth = Math.max(1.5, w * 0.045);
+      rr(ctx, p.x - w / 2, y, w, h, Math.max(2, w * 0.08)); ctx.stroke();
+      const gs = 2.2 * sc;
+      ctx.globalAlpha = fade * 0.5;
+      ctx.drawImage(glowSprite, p.x - gs / 2, y + h / 2 - gs / 2, gs, gs);
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = it.neon;
+      ctx.fillRect(p.x - w * 0.28, y + h * 0.34, w * 0.56, Math.max(1.5, h * 0.1));
+      ctx.fillRect(p.x - w * 0.18, y + h * 0.58, w * 0.36, Math.max(1.5, h * 0.1));
+    } else {
+      const w = 0.55 * sc, h = 0.8 * sc;
+      ctx.fillStyle = "#2f6b4a";
+      rr(ctx, p.x - w / 2, p.y - h, w, h, Math.max(2, w * 0.18)); ctx.fill();
+      ctx.fillStyle = "#245239";
+      ctx.fillRect(p.x - w / 2, p.y - h * 0.72, w, Math.max(1.5, h * 0.12));
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* صندوق بمنظور: وجه أمامي + سقف + جنب */
+function drawBox(cx, baseY, z, w, h, d, cFront, cTop, cSide, alpha) {
+  const zN = Math.max(0.7, z), zF = z + d;
+  const sN = focal / zN, sF = focal / zF;
+  const yTopN = horizon + (CFG.camY - (baseY + h)) * sN;
+  const yBotN = horizon + (CFG.camY - baseY) * sN;
+  const yTopF = horizon + (CFG.camY - (baseY + h)) * sF;
+  const xLN = W * 0.5 + (cx - w / 2) * sN, xRN = W * 0.5 + (cx + w / 2) * sN;
+  const xLF = W * 0.5 + (cx - w / 2) * sF, xRF = W * 0.5 + (cx + w / 2) * sF;
+
+  if (alpha !== undefined) ctx.globalAlpha = alpha;
+
+  // السقف
+  ctx.fillStyle = cTop;
+  ctx.beginPath();
+  ctx.moveTo(xLF, yTopF); ctx.lineTo(xRF, yTopF);
+  ctx.lineTo(xRN, yTopN); ctx.lineTo(xLN, yTopN);
+  ctx.closePath(); ctx.fill();
+
+  // الجنب البعيد عن مركز الكاميرا
+  if (Math.abs(cx) > 0.02) {
+    ctx.fillStyle = cSide;
+    ctx.beginPath();
+    if (cx > 0) { ctx.moveTo(xLF, yTopF); ctx.lineTo(xLN, yTopN); ctx.lineTo(xLN, yBotN); ctx.lineTo(xLF, horizon + (CFG.camY - baseY) * sF); }
+    else { ctx.moveTo(xRF, yTopF); ctx.lineTo(xRN, yTopN); ctx.lineTo(xRN, yBotN); ctx.lineTo(xRF, horizon + (CFG.camY - baseY) * sF); }
+    ctx.closePath(); ctx.fill();
+  }
+
+  // الوجه الأمامي
+  ctx.fillStyle = cFront;
+  ctx.fillRect(xLN, yTopN, xRN - xLN, yBotN - yTopN);
+  if (alpha !== undefined) ctx.globalAlpha = 1;
+  return { x: xLN, y: yTopN, w: xRN - xLN, h: yBotN - yTopN, s: sN };
+}
+
+function drawObstacle(o) {
+  const z = o.z;
+  if (z < 0.8 || z > CFG.farZ) return;
+  const cx = laneX(o.lane);
+
+  if (o.type === "low") {
+    // حاجز طريق — تنطّي فوقه
+    const f = drawBox(cx, 0.28, z, o.w, 0.5, o.d, "#d8dde6", "#eef2f8", "#aab2c0");
+    ctx.save();
+    ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.clip();
+    ctx.fillStyle = "#ff5a3c";
+    const stripeW = Math.max(3, f.w * 0.14);
+    for (let i = -1; i < 9; i++) {
+      ctx.save();
+      ctx.translate(f.x + i * stripeW * 1.7, f.y);
+      ctx.rotate(-0.42);
+      ctx.fillRect(0, -f.h, stripeW, f.h * 3);
+      ctx.restore();
+    }
+    ctx.restore();
+    // أرجل
+    const s = focal / z;
+    ctx.fillStyle = "#7c8494";
+    for (const side of [-1, 1]) {
+      const x = W * 0.5 + (cx + side * (o.w / 2 - 0.06)) * s;
+      ctx.fillRect(x - Math.max(1.2, 0.05 * s), horizon + (CFG.camY - 0.28) * s, Math.max(2, 0.09 * s), 0.3 * s);
+    }
+    // لمبة تحذير
+    const top = horizon + (CFG.camY - 0.8) * s;
+    const gs = 0.7 * s;
+    ctx.drawImage(glowSprite, W * 0.5 + cx * s - gs / 2, top - gs / 2, gs, gs);
+    ctx.fillStyle = "#ffb020";
+    ctx.beginPath(); ctx.arc(W * 0.5 + cx * s, top, Math.max(1.5, 0.055 * s), 0, 6.3); ctx.fill();
+  } else if (o.type === "high") {
+    // سقالة/لافتة — تتزحلقي تحتها
+    const f = drawBox(cx, o.y, z, o.w, o.h, o.d, "#e8b23c", "#f6cd6a", "#b8832a");
+    ctx.save();
+    ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.clip();
+    ctx.fillStyle = "rgba(20,22,30,.82)";
+    const stripeW = Math.max(3, f.w * 0.2);
+    for (let i = -1; i < 8; i++) {
+      ctx.save();
+      ctx.translate(f.x + i * stripeW * 1.6, f.y);
+      ctx.rotate(0.5);
+      ctx.fillRect(0, -f.h, stripeW, f.h * 3);
+      ctx.restore();
+    }
+    ctx.restore();
+    const s = focal / z;
+    const legW = Math.max(1.5, 0.075 * s);
+    ctx.fillStyle = "#8b939f";
+    for (const side of [-1, 1]) {
+      const x = W * 0.5 + (cx + side * (o.w / 2 - 0.04)) * s;
+      ctx.fillRect(x - legW / 2, horizon + (CFG.camY - o.y) * s, legW, o.y * s);
+    }
+    // لمبة
+    const top = horizon + (CFG.camY - (o.y + o.h)) * s;
+    const gs = 0.9 * s;
+    ctx.globalAlpha = 0.8;
+    ctx.drawImage(glowSprite, W * 0.5 + cx * s - gs / 2, top - gs / 2, gs, gs);
+    ctx.globalAlpha = 1;
+  } else {
+    // عربية واقفة — تلفّي حواليها
+    const hue = o.hue || 210;
+    drawBox(cx, 0, z, o.w, 0.62, o.d, "hsl(" + hue + ",52%,38%)", "hsl(" + hue + ",55%,46%)", "hsl(" + hue + ",50%,28%)");
+    const cab = drawBox(cx, 0.62, z + 0.15, o.w * 0.82, 0.52, o.d * 0.72,
+      "hsl(" + hue + ",48%,30%)", "hsl(" + hue + ",50%,36%)", "hsl(" + hue + ",46%,24%)");
+    // إزاز خلفي
+    ctx.fillStyle = "rgba(150,210,255,.72)";
+    rr(ctx, cab.x + cab.w * 0.12, cab.y + cab.h * 0.2, cab.w * 0.76, cab.h * 0.55, Math.max(1.5, cab.h * 0.14));
+    ctx.fill();
+    // كشافات
+    const base = drawBox(cx, 0, z, o.w, 0.001, o.d, "rgba(0,0,0,0)", "rgba(0,0,0,0)", "rgba(0,0,0,0)");
+    const s = focal / z;
+    const yl = horizon + (CFG.camY - 0.42) * s;
+    const gs = 0.85 * s;
+    for (const side of [-1, 1]) {
+      const x = W * 0.5 + (cx + side * (o.w / 2 - 0.13)) * s;
+      ctx.drawImage(glowSprite, x - gs / 2, yl - gs / 2, gs, gs);
+      ctx.fillStyle = "#ff4d4d";
+      ctx.beginPath(); ctx.arc(x, yl, Math.max(1.4, 0.05 * s), 0, 6.3); ctx.fill();
+    }
+  }
+}
+
+function drawCoin(c) {
+  if (c.z < 0.8 || c.z > CFG.farZ) return;
+  const p = proj(c.x, c.y, c.z);
+  const base = 0.46 * p.s;
+  const squash = 0.28 + 0.72 * Math.abs(Math.cos(c.spin));
+  const w = base * squash, h = base;
+  // ظل خفيف تحتها
+  ctx.globalAlpha = 0.16;
+  ctx.fillStyle = "#3a2a05";
+  ctx.beginPath(); ctx.ellipse(p.x, p.y + h * 0.5, w * 0.42, h * 0.16, 0, 0, 6.3); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.drawImage(coinSprite, p.x - w / 2, p.y - h / 2, Math.max(1, w), Math.max(1, h));
+}
+
+/* =========================================================================
+   شيماء — الشخصية
+   ========================================================================= */
+const SKIN = "#eec39b", SKIN_D = "#d8a87e", HAIR = "#2a1a12", HAIR_L = "#4a2f20";
+const TOP = "#ff6f61", TOP_D = "#d94b3f", JEANS = "#3a4a6b", JEANS_D = "#2a3550";
+const SHOE = "#f7f9ff", ACCENT = "#6ef0ff";
+
+function drawGirl() {
+  const ground = proj(S.x, 0, CFG.playerZ);
+  const p = proj(S.x, S.y, CFG.playerZ);
+  const U = p.s;
+  const slide = S.sliding > 0 && S.y <= 0.05;
+
+  const lift = clamp(1 - S.y / 3.4, 0.3, 1);
+  ctx.globalAlpha = 0.34 * lift;
+  ctx.fillStyle = "#080b14";
+  ctx.beginPath();
+  ctx.ellipse(ground.x, ground.y, 0.42 * U * lift, 0.13 * U * lift, 0, 0, 6.3);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  if (S.invuln > 0 && Math.floor(S.t * 14) % 2 === 0) ctx.globalAlpha = 0.5;
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(clamp(S.tilt, -0.4, 0.4) * 0.22);
+  if (slide) { ctx.scale(1.18, 0.56); ctx.translate(0, 0.1 * U); }
+
+  const ph = S.runPhase, air = !S.onGround;
+  const bob = air ? 0 : Math.abs(Math.sin(ph)) * 0.026 * U;
+  const hipY = -0.74 * U + bob;
+  const shoulderY = -1.26 * U + bob;
+  const headY = -1.48 * U + bob;
+  const swing = air ? 0.5 : Math.sin(ph) * 0.7;
+  const swing2 = air ? -0.62 : Math.sin(ph + Math.PI) * 0.7;
+  const limb = (x0, y0, cx, cy, x1, y1, w, col) => {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke();
+  };
+
+  // رجل ورا (جينز)
+  {
+    const a2 = swing2, kx = Math.sin(a2) * 0.2 * U, fx = Math.sin(a2) * 0.36 * U, fy = -0.015 * U;
+    limb(0, hipY, kx, hipY + 0.34 * U, fx, fy, 0.175 * U, JEANS_D);
+    ctx.fillStyle = "#cfd6e6";
+    ctx.beginPath(); ctx.ellipse(fx + 0.035 * U, fy, 0.12 * U, 0.07 * U, 0.1, 0, 6.3); ctx.fill();
+  }
+
+  // هودي
+  ctx.fillStyle = TOP;
+  ctx.beginPath();
+  ctx.moveTo(-0.185 * U, shoulderY - 0.02 * U);
+  ctx.quadraticCurveTo(0, shoulderY - 0.09 * U, 0.185 * U, shoulderY - 0.02 * U);
+  ctx.lineTo(0.215 * U, hipY + 0.02 * U);
+  ctx.quadraticCurveTo(0, hipY + 0.1 * U, -0.215 * U, hipY + 0.02 * U);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = TOP_D;
+  ctx.beginPath();
+  ctx.moveTo(0.085 * U, shoulderY - 0.04 * U);
+  ctx.lineTo(0.185 * U, shoulderY - 0.02 * U);
+  ctx.lineTo(0.215 * U, hipY + 0.02 * U);
+  ctx.lineTo(0.075 * U, hipY + 0.06 * U);
+  ctx.closePath(); ctx.fill();
+  // شريط على الوسط
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  ctx.fillRect(-0.2 * U, hipY - 0.06 * U, 0.4 * U, 0.045 * U);
+
+  // جينز
+  ctx.fillStyle = JEANS;
+  ctx.beginPath();
+  ctx.moveTo(-0.2 * U, hipY - 0.02 * U);
+  ctx.lineTo(0.2 * U, hipY - 0.02 * U);
+  ctx.lineTo(0.185 * U, hipY + 0.18 * U);
+  ctx.lineTo(-0.185 * U, hipY + 0.18 * U);
+  ctx.closePath(); ctx.fill();
+
+  // رجل قدام
+  {
+    const a1 = swing, kx = Math.sin(a1) * 0.22 * U, fx = Math.sin(a1) * 0.4 * U, fy = -0.015 * U;
+    limb(0, hipY, kx, hipY + 0.34 * U, fx, fy, 0.185 * U, JEANS);
+    ctx.fillStyle = SHOE;
+    ctx.beginPath(); ctx.ellipse(fx + 0.035 * U, fy, 0.13 * U, 0.075 * U, 0.1, 0, 6.3); ctx.fill();
+    ctx.fillStyle = ACCENT;
+    ctx.beginPath(); ctx.ellipse(fx + 0.035 * U, fy + 0.05 * U, 0.13 * U, 0.028 * U, 0.1, 0, 6.3); ctx.fill();
+  }
+
+  // إيدين
+  for (const [ang, col, sleeve] of [[swing2, SKIN_D, TOP_D], [swing, SKIN, TOP]]) {
+    const side = ang > 0 ? 1 : -1;
+    const hx = side * 0.29 * U + Math.sin(ang) * 0.05 * U;
+    const hy = shoulderY + 0.4 * U - Math.cos(ang) * 0.07 * U;
+    limb(side * 0.175 * U, shoulderY + 0.02 * U, side * 0.27 * U, shoulderY + 0.22 * U, hx, hy, 0.115 * U, col);
+    limb(side * 0.175 * U, shoulderY + 0.02 * U, side * 0.23 * U, shoulderY + 0.11 * U, side * 0.25 * U, shoulderY + 0.15 * U, 0.12 * U, sleeve);
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(hx, hy, 0.06 * U, 0, 6.3); ctx.fill();
+  }
+
+  // شنطة ظهر
+  ctx.fillStyle = "#1e2634";
+  rr(ctx, -0.125 * U, shoulderY + 0.12 * U, 0.25 * U, 0.28 * U, 0.07 * U); ctx.fill();
+  ctx.fillStyle = ACCENT;
+  ctx.fillRect(-0.125 * U, shoulderY + 0.24 * U, 0.25 * U, 0.035 * U);
+  ctx.strokeStyle = "#1e2634"; ctx.lineWidth = 0.035 * U;
+  ctx.beginPath(); ctx.moveTo(-0.11 * U, shoulderY + 0.08 * U); ctx.lineTo(-0.16 * U, shoulderY - 0.03 * U); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0.11 * U, shoulderY + 0.08 * U); ctx.lineTo(0.16 * U, shoulderY - 0.03 * U); ctx.stroke();
+
+  // رقبة
+  ctx.fillStyle = SKIN_D;
+  rr(ctx, -0.05 * U, headY + 0.1 * U, 0.1 * U, 0.11 * U, 0.03 * U); ctx.fill();
+
+  // ديل شعر
+  const tailA = Math.sin(ph * 0.9) * 0.34 + (air ? 0.3 : 0);
+  ctx.save();
+  ctx.translate(0, headY - 0.03 * U);
+  ctx.rotate(tailA);
+  ctx.fillStyle = HAIR;
+  ctx.beginPath();
+  ctx.moveTo(-0.065 * U, 0.02 * U);
+  ctx.quadraticCurveTo(-0.13 * U, 0.36 * U, -0.02 * U, 0.52 * U);
+  ctx.quadraticCurveTo(0.05 * U, 0.26 * U, 0.065 * U, 0.02 * U);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = HAIR_L;
+  ctx.beginPath(); ctx.ellipse(-0.03 * U, 0.26 * U, 0.026 * U, 0.11 * U, 0.12, 0, 6.3); ctx.fill();
+  // توكة
+  ctx.fillStyle = ACCENT;
+  ctx.beginPath(); ctx.ellipse(0, 0.04 * U, 0.045 * U, 0.03 * U, 0, 0, 6.3); ctx.fill();
+  ctx.restore();
+
+  // راس
+  ctx.fillStyle = SKIN;
+  ctx.beginPath(); ctx.arc(0, headY, 0.165 * U, 0, 6.3); ctx.fill();
+  ctx.fillStyle = HAIR;
+  ctx.beginPath(); ctx.arc(0, headY - 0.012 * U, 0.172 * U, 0, 6.3); ctx.fill();
+  ctx.fillStyle = HAIR_L;
+  ctx.beginPath(); ctx.ellipse(-0.055 * U, headY - 0.085 * U, 0.06 * U, 0.032 * U, -0.45, 0, 6.3); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.16)";
+  ctx.beginPath(); ctx.ellipse(-0.045 * U, headY - 0.1 * U, 0.075 * U, 0.022 * U, -0.35, 0, 6.3); ctx.fill();
+
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function drawFx() {
+  for (const f of S.fx) {
+    const p = proj(f.x, f.y, f.z);
+    const a = clamp(f.life * 2, 0, 1);
+    ctx.globalAlpha = a;
+    if (f.kind === "spark") {
+      ctx.fillStyle = "#ffe9a3";
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.2, 0.06 * p.s), 0, 6.3); ctx.fill();
+    } else {
+      ctx.fillStyle = "#fff3b0";
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const ang = i * Math.PI / 2 + f.life * 4;
+        ctx.lineTo(p.x + Math.cos(ang) * 0.1 * p.s, p.y + Math.sin(ang) * 0.1 * p.s);
+        ctx.lineTo(p.x + Math.cos(ang + 0.4) * 0.04 * p.s, p.y + Math.sin(ang + 0.4) * 0.04 * p.s);
+      }
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* =========================================================================
+   الرسم الكامل
+   ========================================================================= */
+function draw() {
+  ctx.save();
+  if (S.shake > 0.2) ctx.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake);
+  ctx.drawImage(bg, 0, 0, W, H);
+  drawGround();
+  drawScenery();
+
+  const far = [], near = [];
+  for (const o of S.obstacles) (o.z > CFG.playerZ ? far : near).push(o);
+  far.sort((a, b) => b.z - a.z);
+  for (const o of far) drawObstacle(o);
+
+  const coinsFar = [], coinsNear = [];
+  for (const c of S.coinsArr) (c.z > CFG.playerZ ? coinsFar : coinsNear).push(c);
+  coinsFar.sort((a, b) => b.z - a.z);
+  for (const c of coinsFar) drawCoin(c);
+
+  if (S.mode !== "menu" || true) drawGirl();
+
+  near.sort((a, b) => b.z - a.z);
+  for (const o of near) drawObstacle(o);
+  coinsNear.sort((a, b) => b.z - a.z);
+  for (const c of coinsNear) drawCoin(c);
+
+  drawFx();
+
+  // تعتيم ناعم في القريب عشان الأرض متبقاش مسطحة
+  ctx.drawImage(fadeSprite, 0, H * 0.72, W, H * 0.28);
+
+  // وميض أحمر عند الخبطة
+  if (S.hitFlash > 0) {
+    ctx.fillStyle = "rgba(255,70,90," + (S.hitFlash * 0.22) + ")";
+    ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
+}
+
+/* =========================================================================
+   الصوت
+   ========================================================================= */
+let actx = null, soundOn = true;
+function ac() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
+  if (actx && actx.state === "suspended") actx.resume();
+  return actx;
+}
+function tone(freq, dur, type, gain, to) {
+  const a = ac(); if (!a || !soundOn) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, a.currentTime);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, a.currentTime + dur);
+  g.gain.setValueAtTime(0.0001, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(gain || 0.12, a.currentTime + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(); o.stop(a.currentTime + dur + 0.02);
+}
+function sfx(kind, p) {
+  if (!soundOn) return;
+  if (kind === "coin") tone(880 * (p || 1), 0.09, "triangle", 0.07, 1320 * (p || 1));
+  else if (kind === "jump") tone(420, 0.14, "sine", 0.09, 760);
+  else if (kind === "slide") tone(300, 0.18, "sawtooth", 0.05, 140);
+  else if (kind === "move") tone(520, 0.05, "sine", 0.035, 620);
+  else if (kind === "hit") { tone(180, 0.28, "square", 0.1, 70); tone(90, 0.3, "sine", 0.08, 50); }
+  else if (kind === "start") { tone(520, 0.12, "triangle", 0.08, 780); setTimeout(() => tone(780, 0.16, "triangle", 0.08, 1040), 110); }
+}
+function say(text, vol) {
+  if (!soundOn || !("speechSynthesis" in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-EG";
+    u.rate = 0.95; u.pitch = 1.2; u.volume = vol === undefined ? 1 : vol;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(x => /ar[-_]?(EG|SA|AE)/i.test(x.lang)) || vs.find(x => /^ar/i.test(x.lang));
+    if (v) u.voice = v;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+if ("speechSynthesis" in window) { speechSynthesis.onvoiceschanged = () => { }; speechSynthesis.getVoices(); }
+
+/* =========================================================================
+   واجهة المستخدم
+   ========================================================================= */
+const elScore = document.getElementById("score");
+const elCoins = document.getElementById("coins");
+const elCombo = document.getElementById("combo");
+const elHearts = document.getElementById("hearts");
+const startScreen = document.getElementById("startScreen");
+const overScreen = document.getElementById("overScreen");
+const hud = document.getElementById("hud");
+
+let lastHud = -1;
+function paintHearts() {
+  const items = elHearts.children;
+  for (let i = 0; i < items.length; i++) items[i].className = i < S.hearts ? "" : "gone";
+}
+function updateCombo() {
+  if (S.combo >= 3) { elCombo.textContent = "×" + arNum(S.combo) + " ورا بعض!"; elCombo.classList.add("on"); }
+  else elCombo.classList.remove("on");
+}
+function updateHud(force) {
+  const sc = Math.floor(S.score);
+  if (force || sc !== lastHud) { elScore.textContent = arNum(sc); lastHud = sc; }
+  if (elCoins.textContent !== arNum(S.coins)) elCoins.textContent = arNum(S.coins);
+}
+
+let best = 0;
+try { best = parseInt(localStorage.getItem("shaimaa.best") || "0", 10) || 0; } catch (e) { }
+document.getElementById("bestStart").textContent = arNum(best);
+
+function startGame() {
+  ac();
+  resetWorld();
+  S.mode = "play";
+  lastHud = -1;
+  startScreen.classList.add("hide");
+  overScreen.classList.add("hide");
+  hud.classList.add("on");
+  paintHearts();
+  updateHud(true);
+  updateCombo();
+  sfx("start");
+  say("شيماء، يلا نجري");
+}
+
+function gameOver() {
+  S.mode = "over";
+  const sc = Math.floor(S.score);
+  if (sc > best) { best = sc; try { localStorage.setItem("shaimaa.best", String(best)); } catch (e) { } }
+  document.getElementById("finalScore").textContent = arNum(sc);
+  document.getElementById("finalCoins").textContent = arNum(S.coins);
+  document.getElementById("bestScore").textContent = arNum(best);
+  document.getElementById("bestStart").textContent = arNum(best);
+  const msgs = ["جري وحش", "كنتِ سريعة", "تاني أحسن", "السرعة دي حلوة"];
+  document.getElementById("overMsg").textContent = msgs[(Math.random() * msgs.length) | 0];
+  hud.classList.remove("on");
+  overScreen.classList.remove("hide");
+  sfx("hit");
+  setTimeout(() => say("برافو يا شيماء"), 380);
+}
+
+document.getElementById("playBtn").addEventListener("click", startGame);
+document.getElementById("againBtn").addEventListener("click", startGame);
+document.getElementById("homeBtn").addEventListener("click", () => {
+  overScreen.classList.add("hide");
+  startScreen.classList.remove("hide");
+  S.mode = "menu";
+  resetWorld();
+});
+
+/* =========================================================================
+   الحلقة
+   ========================================================================= */
+const params = new URLSearchParams(location.search);
+const DEMO = params.has("demo");
+const BENCH = params.has("bench");
+
+function autopilot() {
+  // مساعد بسيط للديمو: يختار حارة فاضية
+  let danger = -1;
+  for (const o of S.obstacles) {
+    if (o.z > 2 && o.z < 26 && o.lane === S.lane) danger = o.z;
+  }
+  if (danger > 0) {
+    for (const l of [0, 1, 2]) {
+      if (l === S.lane) continue;
+      const blocked = S.obstacles.some(o => o.lane === l && Math.abs(o.z - danger) < 7);
+      if (!blocked) { moveLane(l - S.lane); break; }
+    }
+  }
+  for (const o of S.obstacles) {
+    if (o.lane === S.lane && o.z > 3 && o.z < 9) {
+      if (o.type === "low") jump();
+      else if (o.type === "high") slide();
+    }
+  }
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!S.lastTime) S.lastTime = now;
+  let dt = (now - S.lastTime) / 1000;
+  S.lastTime = now;
+  if (dt > 0.06) dt = 0.06;
+  if (dt < 0) dt = 0;
+  S.t += (S.mode === "play" ? 0 : dt);
+  if (S.mode === "play") {
+    if (DEMO) autopilot();
+    update(dt);
+    updateHud(false);
+  } else {
+    S.runPhase += dt * 2.2;
+    S.invuln = 0;
+  }
+  draw();
+}
+
+/* =========================================================================
+   تشغيل
+   ========================================================================= */
+resetWorld();
+makeGrads();
+document.addEventListener("visibilitychange", () => { S.lastTime = 0; });
+window.addEventListener("resize", makeGrads);
+
+if (BENCH) {
+  soundOn = false;
+  startGame();
+  S.score = 900;
+  const N = 240, t0 = performance.now();
+  for (let i = 0; i < N; i++) { update(1 / 60); draw(); }
+  const ms = (performance.now() - t0) / N;
+  document.title = "BENCH " + ms.toFixed(3) + " ms/frame";
+  const d = document.createElement("div");
+  d.id = "benchout";
+  d.textContent = "BENCH_MS=" + ms.toFixed(3) + " iw=" + innerWidth + " ih=" + innerHeight + " W=" + W + " H=" + H + " dpr=" + DPR + " cw=" + cvs.width + " ch=" + cvs.height + " obstacles=" + S.obstacles.length + " coins=" + S.coinsArr.length + " score=" + Math.floor(S.score) + " zs=" + S.obstacles.slice(0,6).map(o=>o.z.toFixed(0)).join(",") + " camZ=" + S.camZ.toFixed(0);
+  document.body.appendChild(d);
+} else {
+  if (DEMO) { startGame(); S.score = 700; }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
