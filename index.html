@@ -259,12 +259,21 @@ const SHOPS = [
   { name: "مطعم فول وطعمية الورشة", a: "#d9a441", b: "#a06f1a", sign: "#33230a", text: "#fff2c4", glass1: "#ffeaa8", glass2: "#c08a1a", awn: ["#d9a441", "#fdf3cf"] },
   { name: "الجيم", a: "#4a4f66", b: "#2a2e40", sign: "#0c0f18", text: "#8fe8ff", glass1: "#b8e8ff", glass2: "#3a5a80", awn: ["#3a3f52", "#8fe8ff"] }
 ];
-let lastShop = -1;
+// كل منطقة ليها المحلات اللي تناسبها
+const SHOP_ZONES = {
+  city: [1, 4, 5, 6, 2, 3],   // وسط البلد: مطاعم وكافيهات وصيدلية وسوبر ماركت
+  metro: [4, 3, 2, 6, 9],     // المحطة: كشري وكافيه وسوبر ماركت وجيم
+  park: [0, 7, 8, 3, 9],      // الحديقة: بيوت وأكل شعبي وكافيه
+  night: [1, 5, 3, 9, 4]      // بالليل: مطاعم وكبابجي وكافيه وجيم
+};
+let lastShop = null;
 function pickShop() {
-  let i = (Math.random() * SHOPS.length) | 0;
-  if (i === lastShop) i = (i + 1 + ((Math.random() * 3) | 0)) % SHOPS.length;
-  lastShop = i;
-  return SHOPS[i];
+  const zone = SHOP_ZONES[ORDER[S.district]];
+  const pool = zone ? zone.map(i => SHOPS[i]) : SHOPS;
+  let s = pool[(Math.random() * pool.length) | 0];
+  if (pool.length > 1 && s === lastShop) s = pool[(pool.indexOf(s) + 1 + ((Math.random() * (pool.length - 1)) | 0)) % pool.length];
+  lastShop = s;
+  return s;
 }
 
 /* ---------- المناطق: كل ٥٠٠ متر المدينة بتتغير ---------- */
@@ -2441,6 +2450,10 @@ if (params.has("shop")) {
   shopScreen.classList.remove("hide");
   startScreen.style.display = "none";
   S.mode = "menu";
+}
+
+if (params.has("zonecheck")) {
+  document.title = JSON.stringify(Object.keys(SHOP_ZONES).map(k => k + ": " + SHOP_ZONES[k].map(i => SHOPS[i].name).join(" / ")));
 }
 
 if (params.has("shops")) {
