@@ -1190,49 +1190,50 @@ function drawShopFront(it) {
   ctx.fillStyle = shade("#eef1f6", Math.min(1, dk + 0.12));
   ctx.fillRect(fx + fw * 0.02, gy, fw * 0.96, gh);
 
-  // اللافتة — حجم حرف واحد على كل المحلات، والاسم بيخف بدل ما يتقطع على طرف الشاشة
+  // اللافتة — لو الاسم مش قادر يظهر كامل، اللوحة وشريط اللون مش بيتـرستموا خالص
   const sgnX = fx + fw * 0.04, sgnW = fw * 0.92;
   const sgnY = gy + gh * 0.02, sgnH = gh * 0.74;
   const baseA = ctx.globalAlpha;
-  if (dk < 0.75) { ctx.save(); ctx.shadowColor = sh.text; ctx.shadowBlur = Math.max(4, sgnH * 0.5); }
-  ctx.fillStyle = sh.sign;
-  rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.1)); ctx.fill();
-  if (dk < 0.75) ctx.restore();
-  ctx.strokeStyle = sgnW < 34 ? "rgba(255,255,255,.18)" : sh.text;
-  ctx.lineWidth = Math.max(1, sgnH * (sgnW < 34 ? 0.03 : 0.04));
-  rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.1)); ctx.stroke();
+  let nameA = 0, lines = [], twMax = 0, fs = Math.max(6, sgnH * 0.33);
+  let visL2 = 0, visR2 = 0, span2 = 0;
   if (sgnW > 26) {
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl";
+    ctx.font = "900 " + fs.toFixed(1) + "px 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif";
+    lines = signLines(ctx, sh.name, sgnW * 0.9);
+    for (const ln of lines) twMax = Math.max(twMax, ctx.measureText(ln).width);
+    ctx.restore();
+    visL2 = Math.max(sgnX + sgnW * 0.02, 0);
+    visR2 = Math.min(sgnX + sgnW * 0.98, W);
+    span2 = Math.max(0, visR2 - visL2);
+    const visFrac = sgnW > 0 ? span2 / sgnW : 0;
+    const plateA = clamp((visFrac - 0.35) / 0.45, 0, 1);
+    nameA = twMax > 0 ? Math.min(plateA, clamp((span2 - twMax) / (sgnW * 0.18), 0, 1)) : 0;
+  }
+  if (nameA > 0.02) {
+    // اللوحة والإطار والاسم كلهم مع بعض بنفس الشفافية
+    ctx.globalAlpha = baseA * nameA;
+    if (dk < 0.75) { ctx.save(); ctx.shadowColor = sh.text; ctx.shadowBlur = Math.max(4, sgnH * 0.5); }
+    ctx.fillStyle = sh.sign;
+    rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.1)); ctx.fill();
+    if (dk < 0.75) ctx.restore();
+    ctx.globalAlpha = baseA * nameA;
+    ctx.strokeStyle = sgnW < 34 ? "rgba(255,255,255,.18)" : sh.text;
+    ctx.lineWidth = Math.max(1, sgnH * (sgnW < 34 ? 0.03 : 0.04));
+    rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.1)); ctx.stroke();
     ctx.save();
     ctx.beginPath(); ctx.rect(sgnX + sgnW * 0.02, sgnY, sgnW * 0.96, sgnH); ctx.clip();
     ctx.fillStyle = sh.text;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.direction = "rtl";
-    // الاسم على قد الجزء الظاهر من اللافتة، وبيهخف لما اللافتة تخرج من الكادر
-    const visL2 = Math.max(sgnX + sgnW * 0.02, 0);
-    const visR2 = Math.min(sgnX + sgnW * 0.98, W);
-    const span2 = Math.max(0, visR2 - visL2);
-    const fs = Math.max(6, sgnH * 0.33);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl";
     ctx.font = "900 " + fs.toFixed(1) + "px 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif";
-    const lines = signLines(ctx, sh.name, sgnW * 0.9);
-    let twMax = 0;
-    for (const ln of lines) twMax = Math.max(twMax, ctx.measureText(ln).width);
-    // الاسم بيخف مع خروج اللافتة من الكادر بدل ما يتقطع وهو واضح
-    const visFrac = sgnW > 0 ? span2 / sgnW : 0;
-    const plateA = clamp((visFrac - 0.35) / 0.45, 0, 1);
-    // الاسم مبيظهرش غير لما يكون كله جوه الشاشة — بيخف قبله بدل ما يتقطع
-    const fitA = twMax > 0 ? Math.min(plateA, clamp((span2 - twMax) / (sgnW * 0.18), 0, 1)) : 0;
-    if (fitA > 0.02) {
-      const cx2 = clamp(sgnX + sgnW / 2, visL2 + twMax / 2, visR2 - twMax / 2);
-      ctx.globalAlpha = baseA * fitA;
-      const nl = lines.length;
-      for (let i = 0; i < nl; i++) {
-        const yy = nl === 1 ? sgnY + sgnH * 0.54 : sgnY + sgnH * (0.30 + i * 0.42);
-        ctx.fillText(lines[i], cx2, yy);
-      }
+    const cx2 = clamp(sgnX + sgnW / 2, visL2 + twMax / 2, Math.max(visL2 + twMax / 2, visR2 - twMax / 2));
+    const nl = lines.length;
+    for (let i = 0; i < nl; i++) {
+      const yy = nl === 1 ? sgnY + sgnH * 0.54 : sgnY + sgnH * (0.30 + i * 0.42);
+      ctx.fillText(lines[i], cx2, yy);
     }
-    ctx.globalAlpha = baseA;
     ctx.restore();
+    ctx.globalAlpha = baseA;
   }
   // مظلة مخططة
   const awY = gy + gh * 0.76, awH = Math.max(1.5, gh * 0.09);
@@ -1405,13 +1406,7 @@ function drawScenery() {
           }
         }
         // لافتة نيون
-        if (!it.neon) { ctx.globalAlpha = 1; continue; }
-        ctx.fillStyle = it.neon;
-        // بعيد أوي اللافتة بتخف لحد ما تختفي، مش تبقى شريط لون فاقع
-        const neonA = clamp((f.w - 40) / 50, 0, 1) * 0.5;
-        ctx.globalAlpha = fade * neonA;
-        if (neonA > 0.03) ctx.fillRect(f.x + f.w * 0.12, f.y + f.h * 0.76, f.w * 0.76, Math.max(2, f.h * 0.028));
-        ctx.globalAlpha = fade;
+        ctx.globalAlpha = 1;
       }
     } else if (it.kind === "lamp") {
       const poleH = 4.4 * sc, poleW = Math.max(2, 0.1 * sc);
