@@ -30,6 +30,11 @@
   #hearts i{font-style:normal;transition:transform .18s,opacity .18s}
   #hearts i.gone{opacity:.22;transform:scale(.8)}
   #hudMid{display:flex;flex-direction:column;align-items:center;gap:6px}
+  #sndBtn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+    width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(10,16,36,.55);
+    color:#fff;font-size:19px;line-height:1;display:none;align-items:center;justify-content:center;z-index:12;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #sndBtn.on{display:flex}
   #combo{font-size:13px;font-weight:800;color:#6ef0ff;opacity:0;transition:opacity .2s}
   #combo.on{opacity:1}
   /* ---------- screens ---------- */
@@ -75,6 +80,7 @@
   <div class="pill"><span id="score">٠</span><small>نقطة</small></div>
   <div id="hudMid"><div class="pill" style="padding:5px 10px;font-size:15px">🪙 <span id="coins">٠</span></div><div id="combo"></div></div>
   <div class="pill" id="hearts"><i>❤</i><i>❤</i><i>❤</i></div>
+  <button id="sndBtn" aria-label="الصوت">🔊</button>
 </div>
 
 <div class="screen" id="startScreen">
@@ -273,9 +279,9 @@ function bakeBg() {
 
   // أرضية المدينة (أسفلت داكن + رصيف)
   const ground = g.createLinearGradient(0, horizon - 2, 0, H);
-  ground.addColorStop(0, "#3a3a4e");
-  ground.addColorStop(0.25, "#2c2d3c");
-  ground.addColorStop(1, "#1a1b26");
+  ground.addColorStop(0, "#414253");
+  ground.addColorStop(0.25, "#333444");
+  ground.addColorStop(1, "#20212c");
   g.fillStyle = ground;
   g.fillRect(0, horizon - 2, W, H - horizon + 2);
 
@@ -372,7 +378,7 @@ function resetWorld() {
   S.speed = CFG.speedStart; S.t = 0;
   S.score = 0; S.coins = 0; S.hearts = CFG.hearts; S.invuln = 0;
   S.combo = 0; S.comboT = 0; S.shake = 0; S.hitFlash = 0;
-  for (let i = 0; i < 6; i++) addScenery(CFG.farZ * (0.2 + i * 0.14));
+  for (let i = 0; i < 14; i++) addScenery(CFG.farZ * (0.12 + i * 0.062));
   // الطريق مش فاضي من الأول
   for (let z = 22; z < CFG.spawnAhead - 4; z += rnd(17, 25)) spawnGroup(z);
 }
@@ -387,12 +393,18 @@ function addScenery(z) {
   else kind = "bin";
   const item = { kind: kind, z: z, side: side, seed: Math.random() };
   if (kind === "building") {
-    item.w = rnd(2.6, 4.4);
-    item.x = side * (ROAD_HALF + 1.1 + item.w / 2 + rnd(0.2, 1.8));
-    item.h = rnd(6.5, 13.5);
-    item.d = rnd(3.5, 6.5);
+    item.w = rnd(3.0, 4.8);
+    item.x = side * (ROAD_HALF + 2.8 + item.w / 2 + rnd(0.3, 1.6));
+    item.h = rnd(5.5, 10.5);
+    item.d = rnd(4.0, 7.0);
     item.hue = pick([212, 224, 246, 268, 190]);
     item.neon = pick(["#6ef0ff", "#ff5db1", "#ffd166", "#8f7bff"]);
+    // صف تاني أغمق ورا الأول
+    S.scenery.push({
+      kind: "building", z: z + rnd(1, 4), side: side, seed: Math.random(),
+      x: item.x + side * rnd(6, 9), w: rnd(3.5, 5.5), h: rnd(8, 15), d: rnd(5, 9),
+      hue: 220, neon: null, back: true
+    });
   } else if (kind === "lamp") {
     item.x = side * (ROAD_HALF + 0.85);
   } else if (kind === "sign") {
@@ -500,7 +512,11 @@ function update(dt) {
     spawnGroup();
   }
   S.sceneAcc += move;
-  if (S.sceneAcc > 7.5) { S.sceneAcc = 0; addScenery(CFG.farZ + rnd(0, 12)); }
+  if (S.sceneAcc > 4.6) {
+    S.sceneAcc = 0;
+    addScenery(CFG.farZ + rnd(0, 8));
+    if (Math.random() < 0.55) addScenery(CFG.farZ + rnd(0, 8));
+  }
 
   // تحريك العوائق والدهب
   for (let i = S.obstacles.length - 1; i >= 0; i--) {
@@ -692,11 +708,13 @@ function edgeAt(z) {
 function drawGround() {
   const near = edgeAt(2), far = edgeAt(CFG.farZ);
 
-  // رصيف عريض تحت الطريق
-  ctx.fillStyle = "#3b3d4d";
+  // أرضية المدينة على عرض الشاشة كله
+  ctx.fillStyle = "#31323e";
+  ctx.fillRect(0, horizon, W, H - horizon);
+  ctx.fillStyle = "#3a3c4a";
   ctx.beginPath();
-  ctx.moveTo(far.lx - 26, far.y); ctx.lineTo(far.rx + 26, far.y);
-  ctx.lineTo(near.rx + 60, near.y); ctx.lineTo(near.lx - 60, near.y);
+  ctx.moveTo(far.lx - W, far.y); ctx.lineTo(far.rx + W, far.y);
+  ctx.lineTo(near.rx + W * 2, near.y); ctx.lineTo(near.lx - W * 2, near.y);
   ctx.closePath(); ctx.fill();
 
   const STEP = 3.2;
@@ -752,8 +770,11 @@ function drawScenery() {
 
     if (it.kind === "building") {
       const hue = it.hue;
+      const dim = it.back ? 0.55 : 1;
       const f = drawBox(it.x, 0, it.z, it.w, it.h, it.d,
-        "hsl(" + hue + ",26%,17%)", "hsl(" + hue + ",24%,13%)", "hsl(" + hue + ",26%,22%)");
+        "hsl(" + hue + ",26%," + (17 * dim + 6) + "%)",
+        "hsl(" + hue + ",24%," + (13 * dim + 5) + "%)",
+        "hsl(" + hue + ",26%," + (22 * dim + 6) + "%)");
       if (f.w > 12) {
         // شبابيك مولّعة
         const cols = Math.max(2, Math.round(f.w / Math.max(6, sc * 0.28)));
@@ -768,6 +789,7 @@ function drawScenery() {
           }
         }
         // لافتة نيون
+        if (!it.neon) { ctx.globalAlpha = 1; continue; }
         ctx.fillStyle = it.neon;
         ctx.globalAlpha = fade * 0.85;
         ctx.fillRect(f.x + f.w * 0.16, f.y + f.h * 0.72, f.w * 0.68, Math.max(2, f.h * 0.035));
@@ -854,6 +876,8 @@ function drawBox(cx, baseY, z, w, h, d, cFront, cTop, cSide, alpha) {
 function drawObstacle(o) {
   const z = o.z;
   if (z < 0.8 || z > CFG.farZ) return;
+  const nearFade = z < 4.2 ? clamp((z - 1.2) / 3, 0, 1) : 1;
+  if (nearFade < 1) ctx.globalAlpha = nearFade;
   const cx = laneX(o.lane);
 
   if (o.type === "low") {
@@ -934,6 +958,7 @@ function drawObstacle(o) {
       ctx.beginPath(); ctx.arc(x, yl, Math.max(1.4, 0.05 * s), 0, 6.3); ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
 }
 
 function drawCoin(c) {
@@ -1237,6 +1262,7 @@ function startGame() {
   startScreen.classList.add("hide");
   overScreen.classList.add("hide");
   hud.classList.add("on");
+  sndBtn.classList.add("on");
   paintHearts();
   updateHud(true);
   updateCombo();
@@ -1255,11 +1281,19 @@ function gameOver() {
   const msgs = ["جري وحش", "كنتِ سريعة", "تاني أحسن", "السرعة دي حلوة"];
   document.getElementById("overMsg").textContent = msgs[(Math.random() * msgs.length) | 0];
   hud.classList.remove("on");
+  sndBtn.classList.remove("on");
   overScreen.classList.remove("hide");
   sfx("hit");
   setTimeout(() => say("برافو يا شيماء"), 380);
 }
 
+const sndBtn = document.getElementById("sndBtn");
+sndBtn.addEventListener("click", e => {
+  e.stopPropagation();
+  soundOn = !soundOn;
+  sndBtn.textContent = soundOn ? "🔊" : "🔇";
+  if (!soundOn && "speechSynthesis" in window) speechSynthesis.cancel();
+});
 document.getElementById("playBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);
 document.getElementById("homeBtn").addEventListener("click", () => {
