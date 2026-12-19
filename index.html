@@ -37,6 +37,22 @@
   #sndBtn.on{display:flex}
   #combo{font-size:13px;font-weight:800;color:#6ef0ff;opacity:0;transition:opacity .2s}
   #combo.on{opacity:1}
+  /* مؤقتات الباور-أبس */
+  #pwRow{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 54px);
+    display:flex;gap:6px;z-index:11;pointer-events:none;opacity:0;transition:opacity .2s}
+  #pwRow.on{opacity:1}
+  .pw{display:none;align-items:center;gap:6px;background:rgba(10,16,36,.66);border:1px solid rgba(255,255,255,.2);
+    border-radius:14px;padding:4px 9px;font-size:15px;font-weight:900;color:#fff;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .pw b{font-size:17px;line-height:1;font-weight:400}
+  .pw i{display:block;width:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+  .pw i s{display:block;height:100%;width:100%;background:#6ef0ff;transform-origin:right center}
+  #distToast{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%) scale(.9);z-index:11;
+    padding:9px 20px;border-radius:18px;background:rgba(8,14,30,.72);border:1px solid rgba(110,240,255,.55);
+    color:#eafcff;font-size:19px;font-weight:900;opacity:0;pointer-events:none;
+    transition:opacity .35s,transform .35s;text-shadow:0 0 16px rgba(110,240,255,.65);
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  #distToast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
   /* ---------- screens ---------- */
   .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     padding:calc(env(safe-area-inset-top,0px) + 18px) 20px calc(env(safe-area-inset-bottom,0px) + 18px);
@@ -90,6 +106,8 @@
   <div class="pill" id="hearts"><i>❤</i><i>❤</i><i>❤</i></div>
   <button id="sndBtn" aria-label="الصوت">🔊</button>
 </div>
+<div id="pwRow"></div>
+<div id="distToast"></div>
 
 <div class="screen" id="startScreen">
   <div class="card">
@@ -159,8 +177,45 @@ const CFG = {
 
   coinValue: 10,
   distValue: 1,
-  farZ: 80
+  farZ: 80,
+
+  /* باور-أبس */
+  hoverY: 1.85,                 // ارتفاع الحوامة
+  pwDur: { magnet: 8, hover: 5.5, shield: 12 },
+  pickFirst: 70,                // أول باور-أب بعد كام متر
+  pickGapMin: 85, pickGapMax: 135
 };
+
+/* ---------- المناطق: كل ٥٠٠ متر المدينة بتتغير ---------- */
+const THEMES = {
+  city: { name: "وسط البلد", sky: ["#2c7fd0", "#5fb0e8", "#a8d8f2", "#e6f2f8"], sun: "#fffbe0",
+    road: ["#5f6472", "#5a5f6c"], line: "rgba(255,255,255,.92)", side: "#9aa0aa", side2: "#b3b9c2",
+    fog: "rgba(255,255,255,.30)", far: "#93b6cf", far2: "#6f96b6",
+    mix: ["building", "building", "lamp", "sign", "bin"] },
+  tunnel: { name: "النفق", sky: ["#141b26", "#1b2431", "#232d3d", "#2e3949"], sun: null,
+    road: ["#3a3f4c", "#353a46"], line: "rgba(255,214,140,.85)", side: "#2b303c", side2: "#363c4a",
+    fog: "rgba(255,220,150,.10)", far: "#3a4356", far2: "#2c3444", wall: true,
+    mix: ["rib", "lamp", "rib", "pipe"] },
+  bridge: { name: "الكوبري", sky: ["#2a3f74", "#6a5fae", "#c8829f", "#f4c98d"], sun: "#ffe0b0",
+    road: ["#6b6f7a", "#666a75"], line: "rgba(255,255,255,.9)", side: "#2f6f96", side2: "#3f86ab",
+    fog: "rgba(255,215,175,.26)", far: "#8f9dc0", far2: "#6a7ba2", water: true,
+    mix: ["bridgePost", "bridgePost", "lamp", "cable"] },
+  metro: { name: "محطة المترو", sky: ["#0e1521", "#151f2e", "#1c2738", "#243044"], sun: null,
+    road: ["#4a4f5c", "#454a56"], line: "rgba(170,255,230,.9)", side: "#cfd6de", side2: "#b7c0ca",
+    fog: "rgba(200,255,240,.12)", far: "#39455c", far2: "#2a3446", wall: true,
+    mix: ["column", "stationSign", "bench", "lamp"] },
+  park: { name: "الحديقة", sky: ["#1f6fc0", "#57a8dd", "#a7d9ea", "#e7f4e6"], sun: "#fffbe0",
+    road: ["#6a6f78", "#646973"], line: "rgba(255,255,255,.9)", side: "#6fae5c", side2: "#86c26c",
+    fog: "rgba(255,255,255,.30)", far: "#9cc98f", far2: "#74a96b",
+    mix: ["tree", "tree", "bench", "lamp", "bin"] },
+  night: { name: "وسط البلد بالليل", sky: ["#050a18", "#0a1430", "#131f42", "#1d2b52"], sun: null,
+    road: ["#2c313d", "#282d38"], line: "rgba(120,240,255,.85)", side: "#1b2230", side2: "#232c3d",
+    fog: "rgba(80,140,255,.14)", far: "#22304f", far2: "#16203a", neon: true,
+    mix: ["building", "building", "lamp", "sign"] }
+};
+const ORDER = ["city", "tunnel", "bridge", "metro", "park", "night"];
+const D_LEN = { city: 520, tunnel: 430, bridge: 470, metro: 430, park: 500, night: 520 };
+let THEME = THEMES.city;
 
 /* ---------- state ---------- */
 const S = {
@@ -172,7 +227,9 @@ const S = {
   score: 0, coins: 0, hearts: CFG.hearts, invuln: 0, hitFlash: 0,
   best: 0, obstacles: [], coinsArr: [], scenery: [], fx: [],
   nextSpawnZ: 60, nextSceneZ: 20, lastTime: 0, shake: 0,
-  combo: 0, comboT: 0
+  combo: 0, comboT: 0,
+  magnet: 0, hover: 0, shield: 0, pickups: [], nextPickZ: 90,
+  district: 0, distEnd: 520, distFlash: 0
 };
 
 /* ---------- canvas ---------- */
@@ -234,24 +291,39 @@ function bakeBg() {
   const g = bg.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  // سما غروب
+  // سما المنطقة
+  const T = THEME;
   const grd = g.createLinearGradient(0, 0, 0, horizon + 2);
-  grd.addColorStop(0, "#2c7fd0");
-  grd.addColorStop(0.42, "#5fb0e8");
-  grd.addColorStop(0.74, "#a8d8f2");
-  grd.addColorStop(1, "#e6f2f8");
+  grd.addColorStop(0, T.sky[0]);
+  grd.addColorStop(0.42, T.sky[1]);
+  grd.addColorStop(0.74, T.sky[2]);
+  grd.addColorStop(1, T.sky[3]);
   g.fillStyle = grd;
   g.fillRect(0, 0, W, horizon + 2);
 
-  // شمس غاربة
-  const sx = W * 0.76, sy = horizon * 0.34;
-  const sun = g.createRadialGradient(sx, sy, 2, sx, sy, horizon * 1.15);
-  sun.addColorStop(0, "rgba(255,255,240,1)");
-  sun.addColorStop(0.1, "rgba(255,250,215,.85)");
-  sun.addColorStop(0.45, "rgba(255,246,205,.25)");
-  sun.addColorStop(1, "rgba(255,246,205,0)");
-  g.fillStyle = sun;
-  g.fillRect(0, 0, W, horizon + 2);
+  // نجوم بالليل
+  if (T.name.indexOf("الليل") >= 0) {
+    g.fillStyle = "rgba(255,255,255,.75)";
+    for (let i = 0; i < 90; i++) {
+      const sx2 = ((i * 137) % 1000) / 1000 * W;
+      const sy2 = ((i * 71) % 1000) / 1000 * horizon * 0.8;
+      g.globalAlpha = 0.25 + ((i * 37) % 60) / 100;
+      g.fillRect(sx2, sy2, 1.6, 1.6);
+    }
+    g.globalAlpha = 1;
+  }
+
+  // شمس
+  if (T.sun) {
+    const sx = W * 0.76, sy = horizon * 0.34;
+    const sun = g.createRadialGradient(sx, sy, 2, sx, sy, horizon * 1.15);
+    sun.addColorStop(0, T.sun);
+    sun.addColorStop(0.1, T.sun);
+    sun.addColorStop(0.45, "rgba(255,246,205,.25)");
+    sun.addColorStop(1, "rgba(255,246,205,0)");
+    g.fillStyle = sun;
+    g.fillRect(0, 0, W, horizon + 2);
+  }
 
   g.globalAlpha = 1;
 
@@ -277,21 +349,41 @@ function bakeBg() {
     }
     g.globalAlpha = 1;
   };
-  layer("#93b6cf", horizon * 0.32, horizon * 0.92, 24, 0.55);
-  layer("#6f96b6", horizon * 0.16, horizon * 0.55, 20, 0.75);
+  layer(T.far, horizon * 0.32, horizon * 0.92, 24, 0.55);
+  layer(T.far2, horizon * 0.16, horizon * 0.55, 20, 0.75);
+
+  // سقف النفق أو المحطة
+  if (T.wall) {
+    g.fillStyle = "#0b0f16";
+    g.beginPath();
+    g.rect(0, 0, W, horizon + 4);
+    g.ellipse(W * 0.5, horizon * 1.16, W * 0.62, horizon * 1.34, 0, 0, 6.283);
+    g.fill("evenodd");
+    for (let i = 0; i < 4; i++) {
+      const lx = W * (0.5 + (i - 1.5) * 0.17);
+      const ly = horizon * 0.4;
+      const rad = horizon * 0.26;
+      const lg = g.createRadialGradient(lx, ly, 1, lx, ly, rad);
+      lg.addColorStop(0, "rgba(255,226,150,.75)");
+      lg.addColorStop(0.5, "rgba(255,226,150,.18)");
+      lg.addColorStop(1, "rgba(255,226,150,0)");
+      g.fillStyle = lg;
+      g.fillRect(lx - rad, ly - rad, rad * 2, rad * 2);
+    }
+  }
 
   // أرضية المدينة (أسفلت داكن + رصيف)
   const ground = g.createLinearGradient(0, horizon - 2, 0, H);
-  ground.addColorStop(0, "#b6bcc4");
-  ground.addColorStop(0.25, "#a3a9b2");
-  ground.addColorStop(1, "#868c96");
+  ground.addColorStop(0, T.side2);
+  ground.addColorStop(0.25, T.side2);
+  ground.addColorStop(1, T.side);
   g.fillStyle = ground;
   g.fillRect(0, horizon - 2, W, H - horizon + 2);
 
   // ضباب عند الأفق
   const hz = g.createLinearGradient(0, horizon - horizon * 0.2, 0, horizon + H * 0.06);
   hz.addColorStop(0, "rgba(255,255,255,0)");
-  hz.addColorStop(0.55, "rgba(255,255,255,.3)");
+  hz.addColorStop(0.55, T.fog);
   hz.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = hz;
   g.fillRect(0, horizon - horizon * 0.2, W, horizon * 0.2 + H * 0.06);
@@ -381,6 +473,12 @@ function resetWorld() {
   S.speed = CFG.speedStart; S.t = 0;
   S.score = 0; S.coins = 0; S.hearts = CFG.hearts; S.invuln = 0;
   S.combo = 0; S.comboT = 0; S.shake = 0; S.hitFlash = 0;
+  S.magnet = 0; S.hover = 0; S.shield = 0;
+  S.pickups.length = 0;
+  S.nextPickZ = CFG.pickFirst;
+  S.district = 0; S.distFlash = 0;
+  setTheme("city");
+  S.distEnd = D_LEN.city;
   praiseCool = 0;
   for (let i = 0; i < 14; i++) addScenery(CFG.farZ * (0.12 + i * 0.062));
   // الطريق مش فاضي من الأول
@@ -389,12 +487,7 @@ function resetWorld() {
 
 function addScenery(z) {
   const side = Math.random() < 0.5 ? -1 : 1;
-  const r = Math.random();
-  let kind = "building";
-  if (r < 0.55) kind = "building";
-  else if (r < 0.74) kind = "lamp";
-  else if (r < 0.9) kind = "sign";
-  else kind = "bin";
+  const kind = pick(THEME.mix);
   const item = { kind: kind, z: z, side: side, seed: Math.random() };
   if (kind === "building") {
     item.w = rnd(3.0, 4.8);
@@ -414,6 +507,24 @@ function addScenery(z) {
   } else if (kind === "sign") {
     item.x = side * (ROAD_HALF + 1.0);
     item.neon = pick(["#ff5db1", "#6ef0ff", "#ffd166", "#8f7bff", "#5dff9f"]);
+  } else if (kind === "tree") {
+    item.x = side * (ROAD_HALF + 1.5 + rnd(0, 1.4));
+    item.h = rnd(2.4, 3.9);
+    item.sc = rnd(0.85, 1.35);
+  } else if (kind === "bench") {
+    item.x = side * (ROAD_HALF + 1.0);
+  } else if (kind === "rib") {
+    item.x = side * (ROAD_HALF + 0.5);
+  } else if (kind === "pipe") {
+    item.x = side * (ROAD_HALF + 0.42);
+  } else if (kind === "bridgePost") {
+    item.x = side * (ROAD_HALF + 0.38);
+  } else if (kind === "cable") {
+    item.x = side * (ROAD_HALF + 0.42);
+  } else if (kind === "column") {
+    item.x = side * (ROAD_HALF + 0.62);
+  } else if (kind === "stationSign") {
+    item.x = side * (ROAD_HALF + 0.55);
   } else {
     item.x = side * (ROAD_HALF + 0.7);
   }
@@ -464,6 +575,59 @@ function spawnGroup(z0) {
   }
 }
 
+function setTheme(id) {
+  THEME = THEMES[id] || THEMES.city;
+  bakeBg();
+}
+let toastT = null;
+function showDistrict(name) {
+  const el = document.getElementById("distToast");
+  if (!el) return;
+  el.textContent = name;
+  el.classList.add("on");
+  if (toastT) clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove("on"), 1700);
+}
+function nextDistrict() {
+  S.district = (S.district + 1) % ORDER.length;
+  const id = ORDER[S.district];
+  setTheme(id);
+  S.distEnd = S.camZ + D_LEN[id];
+  S.distFlash = 1;
+  showDistrict(THEMES[id].name);
+  sfx("district");
+  // ديكور المنطقة القديمة يبعد لوحده
+  for (let i = S.scenery.length - 1; i >= 0; i--) {
+    if (S.scenery[i].z < CFG.farZ * 0.45) S.scenery.splice(i, 1);
+  }
+  for (let i = 0; i < 10; i++) addScenery(CFG.farZ * (0.25 + i * 0.075));
+}
+
+function spawnPickup(kind) {
+  const z = CFG.spawnAhead + 6;
+  const busy = new Set(S.obstacles.filter(o => Math.abs(o.z - z) < 15).map(o => o.lane));
+  const opts = [0, 1, 2].filter(l => !busy.has(l));
+  const lane = opts.length ? pick(opts) : 1;
+  S.pickups.push({
+    kind: kind || pick(["magnet", "hover", "shield"]),
+    lane: lane, z: z, spin: Math.random() * 6.3, got: false
+  });
+}
+
+function grantPower(kind) {
+  const pz = CFG.playerZ;
+  if (kind === "magnet") S.magnet = CFG.pwDur.magnet;
+  else if (kind === "hover") { S.hover = CFG.pwDur.hover; S.sliding = 0; S.vy = 0; S.onGround = false; }
+  else S.shield = CFG.pwDur.shield;
+  S.score += 25;
+  sfx("pw_" + kind);
+  for (let i = 0; i < 16; i++) {
+    S.fx.push({ x: laneX(0) + rnd(-0.5, 0.5), y: rnd(0.4, 2), z: pz + rnd(-0.4, 0.6),
+      vy: rnd(0.6, 3.4), vx: rnd(-1.6, 1.6), life: rnd(0.35, 0.75), kind: "spark" });
+  }
+  updatePw();
+}
+
 function addObstacle(type, lane, z) {
   const base = { type: type, lane: lane, z: z, hit: false };
   if (type === "low") { base.w = 0.78; base.h = 0.78; base.d = 0.8; base.y = 0; }
@@ -494,11 +658,19 @@ function update(dt) {
   S.x = lerp(S.x, S.targetX, 1 - Math.pow(0.0001, dt));
   S.tilt = lerp(S.tilt, clamp((S.targetX - S.x) * 2.6, -0.5, 0.5), 1 - Math.pow(0.002, dt));
 
-  if (!S.onGround || S.vy > 0) {
+  if (S.hover > 0) {
+    S.hover -= dt;
+    S.sliding = 0;
+    S.y = lerp(S.y, CFG.hoverY, 1 - Math.pow(0.0006, dt));
+    S.vy = 0; S.onGround = false;
+    if (S.hover <= 0) { S.vy = 0; }
+  } else if (!S.onGround || S.vy > 0) {
     S.y += S.vy * dt;
     S.vy -= CFG.gravity * dt;
     if (S.y <= 0) { S.y = 0; S.vy = 0; S.onGround = true; S.landT = 0.12; }
   }
+  if (S.magnet > 0) S.magnet -= dt;
+  if (S.shield > 0) S.shield -= dt;
   if (S.sliding > 0) { S.sliding -= dt; if (S.sliding <= 0 && S.y <= 0) S.sliding = 0; }
   if (S.invuln > 0) S.invuln -= dt;
   if (S.hitFlash > 0) S.hitFlash -= dt * 2.6;
@@ -515,6 +687,13 @@ function update(dt) {
     S.spawnAcc = 0;
     S.gap = lerp(CFG.gapMax, CFG.gapMin, ramp) + rnd(0, lerp(CFG.gapMax - CFG.gapMin, 2, ramp));
     spawnGroup();
+  }
+  if (S.camZ > S.distEnd) nextDistrict();
+  if (S.distFlash > 0) S.distFlash -= dt * 2.0;
+
+  if (S.camZ > S.nextPickZ) {
+    spawnPickup();
+    S.nextPickZ = S.camZ + rnd(CFG.pickGapMin, CFG.pickGapMax);
   }
   S.sceneAcc += move;
   if (S.sceneAcc > 4.6) {
@@ -540,6 +719,12 @@ function update(dt) {
     c.spin += dt * 5;
     if (c.z < 0.6) S.coinsArr.splice(i, 1);
   }
+  for (let i = S.pickups.length - 1; i >= 0; i--) {
+    const pk = S.pickups[i];
+    pk.z -= move;
+    pk.spin += dt * 2.4;
+    if (pk.z < 0.6) S.pickups.splice(i, 1);
+  }
   for (let i = S.scenery.length - 1; i >= 0; i--) {
     S.scenery[i].z -= move;
     if (S.scenery[i].z < 0.8) S.scenery.splice(i, 1);
@@ -552,7 +737,7 @@ function update(dt) {
     if (f.life <= 0) S.fx.splice(i, 1);
   }
 
-  collide();
+  collide(dt);
 }
 
 function playerBox() {
@@ -566,7 +751,7 @@ function playerBox() {
   };
 }
 
-function collide() {
+function collide(dt) {
   const p = playerBox();
   const pz = CFG.playerZ;
 
@@ -580,10 +765,10 @@ function collide() {
     const hitW = o.w * 0.44 + 0.3;
     if (Math.abs(p.x - laneX(o.lane)) > hitW) continue;
 
-    let safe = false;
-    if (o.type === "low") safe = p.y > o.h * 0.82;
-    else if (o.type === "high") safe = p.sliding || p.y + p.h < o.y + 0.12;
-    else safe = p.y > o.h * 0.92;
+    let safe = S.hover > 0;
+    if (!safe && o.type === "low") safe = p.y > o.h * 0.82;
+    else if (!safe && o.type === "high") safe = p.sliding || p.y + p.h < o.y + 0.12;
+    else if (!safe) safe = p.y > o.h * 0.92;
 
     if (!safe) {
       o.hit = true;
@@ -591,8 +776,15 @@ function collide() {
     }
   }
 
+  const mag = S.magnet > 0;
+  const kMag = 1 - Math.pow(0.00002, dt);
   for (const c of S.coinsArr) {
     if (c.got) continue;
+    if (mag && c.z < pz + 18 && c.z > pz - 1.5) {
+      c.x = lerp(c.x, S.x, kMag);
+      c.y = lerp(c.y, S.y + 0.75, kMag);
+      c.z = lerp(c.z, pz, kMag * 0.75);
+    }
     if (Math.abs(c.z - pz) > 0.85) continue;
     if (Math.abs(c.x - S.x) > 0.72) continue;
     if (Math.abs(c.y - (p.y + p.h * 0.55)) > 1.15) continue;
@@ -606,10 +798,32 @@ function collide() {
       S.fx.push({ x: c.x, y: c.y, z: c.z, vy: rnd(1, 3.4), vx: rnd(-1.2, 1.2), life: rnd(0.3, 0.6), kind: "spark" });
     }
   }
+
+  for (const pk of S.pickups) {
+    if (pk.got) continue;
+    if (Math.abs(pk.z - pz) > 1.05) continue;
+    if (Math.abs(laneX(pk.lane) - S.x) > 0.9) continue;
+    pk.got = true;
+    grantPower(pk.kind);
+  }
 }
 
 function bump(o) {
   if (S.invuln > 0) return;
+  if (S.shield > 0) {
+    S.shield = 0;
+    S.invuln = 1.0;
+    S.shake = 6;
+    S.score += 40;
+    sfx("shield_break");
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * 6.283;
+      S.fx.push({ x: S.x + Math.cos(a) * 0.6, y: S.y + 0.8 + Math.sin(a) * 0.6, z: CFG.playerZ,
+        vy: Math.sin(a) * 2.2, vx: Math.cos(a) * 2.2, life: rnd(0.35, 0.7), kind: "star" });
+    }
+    updatePw();
+    return;
+  }
   S.hearts--;
   S.invuln = CFG.invuln;
   S.hitSlow = CFG.hitSlow;
@@ -722,9 +936,9 @@ function drawGround() {
   const near = edgeAt(2), far = edgeAt(CFG.farZ);
 
   // أرضية المدينة على عرض الشاشة كله
-  ctx.fillStyle = "#9aa0aa";
+  ctx.fillStyle = THEME.side;
   ctx.fillRect(0, horizon, W, H - horizon);
-  ctx.fillStyle = "#b3b9c2";
+  ctx.fillStyle = THEME.side2;
   ctx.beginPath();
   ctx.moveTo(far.lx - W, far.y); ctx.lineTo(far.rx + W, far.y);
   ctx.lineTo(near.rx + W * 2, near.y); ctx.lineTo(near.lx - W * 2, near.y);
@@ -739,14 +953,14 @@ function drawGround() {
     const z1 = wz + STEP - S.camZ;
     if (z1 <= 1.1) continue;
     const a = edgeAt(z0), b = edgeAt(z1);
-    ctx.fillStyle = (Math.floor(wz / STEP) % 2 === 0) ? "#5f6472" : "#5a5f6c";
+    ctx.fillStyle = (Math.floor(wz / STEP) % 2 === 0) ? THEME.road[0] : THEME.road[1];
     ctx.beginPath();
     ctx.moveTo(b.lx, b.y); ctx.lineTo(b.rx, b.y);
     ctx.lineTo(a.rx, a.y); ctx.lineTo(a.lx, a.y);
     ctx.closePath(); ctx.fill();
 
     if (Math.floor(wz / STEP) % 2 === 0) {
-      ctx.fillStyle = "rgba(255,255,255,.92)";
+      ctx.fillStyle = THEME.line;
       for (const bx of [-CFG.laneW * 0.5, CFG.laneW * 0.5]) {
         const x0n = W * 0.5 + (bx - 0.03) * a.s, x1n = W * 0.5 + (bx + 0.03) * a.s;
         const x0f = W * 0.5 + (bx - 0.03) * b.s, x1f = W * 0.5 + (bx + 0.03) * b.s;
@@ -762,7 +976,7 @@ function drawGround() {
   for (const side of [-1, 1]) {
     const x = side * ROAD_HALF;
     const a = edgeAt(1.6), b = edgeAt(CFG.farZ);
-    ctx.fillStyle = "rgba(255,255,255,.8)";
+    ctx.fillStyle = THEME.line;
     ctx.beginPath();
     ctx.moveTo(W * 0.5 + (x - 0.05) * b.s, b.y);
     ctx.lineTo(W * 0.5 + (x + 0.05) * b.s, b.y);
@@ -836,6 +1050,80 @@ function drawScenery() {
       ctx.fillStyle = it.neon;
       ctx.fillRect(p.x - w * 0.28, y + h * 0.34, w * 0.56, Math.max(1.5, h * 0.1));
       ctx.fillRect(p.x - w * 0.18, y + h * 0.58, w * 0.36, Math.max(1.5, h * 0.1));
+    } else if (it.kind === "tree") {
+      const h = it.h * sc, w = Math.max(2, 0.16 * sc);
+      ctx.fillStyle = "#5a3a22";
+      ctx.fillRect(p.x - w / 2, p.y - h, w, h);
+      const bw = 2.0 * sc * it.sc, bh = 1.6 * sc * it.sc;
+      ctx.drawImage(bushSprite, p.x - bw / 2, p.y - h - bh * 0.58, bw, bh);
+    } else if (it.kind === "bench") {
+      const w = 1.4 * sc, h = 0.42 * sc;
+      ctx.fillStyle = "#8a6238";
+      ctx.fillRect(p.x - w / 2, p.y - h, w, Math.max(1.5, 0.09 * sc));
+      ctx.fillRect(p.x - w / 2, p.y - h * 1.9, w, Math.max(1.5, 0.09 * sc));
+      ctx.fillStyle = "#4a4f5c";
+      ctx.fillRect(p.x - w / 2 + 0.1 * sc, p.y - h, Math.max(1.5, 0.07 * sc), h);
+      ctx.fillRect(p.x + w / 2 - 0.17 * sc, p.y - h, Math.max(1.5, 0.07 * sc), h);
+    } else if (it.kind === "rib") {
+      const H1 = 4.6 * sc;
+      ctx.fillStyle = "#49505f";
+      ctx.fillRect(p.x - 0.13 * sc, p.y - H1, Math.max(2, 0.26 * sc), H1);
+      ctx.fillStyle = "#5c6474";
+      ctx.fillRect(p.x - 0.13 * sc, p.y - H1, Math.max(2, 0.26 * sc), Math.max(2, 0.12 * sc));
+      if (it.side > 0) {
+        const lx = W * 0.5 - (ROAD_HALF + 0.5) * sc, rx = W * 0.5 + (ROAD_HALF + 0.5) * sc;
+        const ty = p.y - H1;
+        ctx.strokeStyle = "#49505f";
+        ctx.lineWidth = Math.max(2, 0.24 * sc);
+        ctx.beginPath();
+        ctx.moveTo(lx, ty);
+        ctx.quadraticCurveTo(W * 0.5, ty - 1.5 * sc, rx, ty);
+        ctx.stroke();
+      }
+    } else if (it.kind === "pipe") {
+      const a = proj(it.x, 1.75, it.z), b = proj(it.x, 1.75, it.z + 7);
+      ctx.strokeStyle = "#59626f";
+      ctx.lineWidth = Math.max(2, 0.18 * a.s);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    } else if (it.kind === "bridgePost") {
+      const postH = 1.25 * sc;
+      ctx.fillStyle = "#e2e9f1";
+      ctx.fillRect(p.x - Math.max(1.5, 0.05 * sc), p.y - postH, Math.max(2, 0.1 * sc), postH);
+      ctx.strokeStyle = "rgba(232,242,252,.85)";
+      for (const hy of [0.45, 0.85, 1.2]) {
+        const a = proj(it.x, hy, it.z), b = proj(it.x, hy, it.z + 3.8);
+        ctx.lineWidth = Math.max(1.2, 0.055 * a.s);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    } else if (it.kind === "cable") {
+      const a = proj(it.x, 1.25, it.z), b = proj(it.side * ROAD_HALF * 0.1, 12, it.z + 34);
+      ctx.strokeStyle = "rgba(220,235,255,.8)";
+      ctx.lineWidth = Math.max(1, 0.04 * a.s);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.fillStyle = "#e2e9f1";
+      ctx.fillRect(a.x - Math.max(1.5, 0.05 * a.s), a.y - 2.2 * a.s, Math.max(2, 0.1 * a.s), 2.2 * a.s);
+    } else if (it.kind === "column") {
+      const H1 = 4.3 * sc;
+      ctx.fillStyle = "#e8eef5";
+      ctx.fillRect(p.x - 0.24 * sc, p.y - H1, Math.max(2, 0.48 * sc), H1);
+      ctx.fillStyle = "#b9c4d0";
+      ctx.fillRect(p.x + 0.12 * sc, p.y - H1, Math.max(1.5, 0.12 * sc), H1);
+      ctx.fillStyle = "#6ef0ff";
+      ctx.fillRect(p.x - 0.24 * sc, p.y - H1 * 0.55, Math.max(2, 0.48 * sc), Math.max(2, 0.1 * sc));
+    } else if (it.kind === "stationSign") {
+      const w = 1.5 * sc, h = 0.62 * sc, y = p.y - 3.5 * sc;
+      ctx.strokeStyle = "#9aa6b4"; ctx.lineWidth = Math.max(1, 0.035 * sc);
+      ctx.beginPath();
+      ctx.moveTo(p.x - w * 0.32, y); ctx.lineTo(p.x - w * 0.32, y - 0.5 * sc);
+      ctx.moveTo(p.x + w * 0.32, y); ctx.lineTo(p.x + w * 0.32, y - 0.5 * sc);
+      ctx.stroke();
+      ctx.fillStyle = "#0f2b3a";
+      rr(ctx, p.x - w / 2, y, w, h, Math.max(2, h * 0.16)); ctx.fill();
+      ctx.strokeStyle = "#6ef0ff"; ctx.lineWidth = Math.max(1.2, 0.03 * sc);
+      rr(ctx, p.x - w / 2, y, w, h, Math.max(2, h * 0.16)); ctx.stroke();
+      ctx.fillStyle = "#6ef0ff";
+      ctx.fillRect(p.x - w * 0.3, y + h * 0.28, w * 0.6, Math.max(2, h * 0.16));
+      ctx.fillRect(p.x - w * 0.2, y + h * 0.56, w * 0.4, Math.max(1.5, h * 0.12));
     } else {
       const w = 0.55 * sc, h = 0.8 * sc;
       ctx.fillStyle = "#2f6b4a";
@@ -982,6 +1270,110 @@ function drawCoin(c) {
   ctx.beginPath(); ctx.ellipse(p.x, p.y + h * 0.5, w * 0.42, h * 0.16, 0, 0, 6.3); ctx.fill();
   ctx.globalAlpha = 1;
   ctx.drawImage(coinSprite, p.x - w / 2, p.y - h / 2, Math.max(1, w), Math.max(1, h));
+}
+
+function drawPickup(pk) {
+  if (pk.z < 0.9 || pk.z > CFG.farZ) return;
+  const bob = Math.sin(pk.spin * 1.7) * 0.1;
+  const p = proj(laneX(pk.lane), 1.02 + bob, pk.z);
+  const R = 0.4 * p.s;
+  const fade = clamp((pk.z - 1.2) / 2.5, 0, 1);
+  const col = pk.kind === "magnet" ? "#ff8fd0" : pk.kind === "hover" ? "#7dffc4" : "#8fc4ff";
+  const gs = R * 4.4;
+  ctx.globalAlpha = fade * 0.55;
+  ctx.drawImage(glowSprite, p.x - gs / 2, p.y - gs / 2, gs, gs);
+  ctx.globalAlpha = fade;
+  ctx.fillStyle = "rgba(10,16,30,.74)";
+  ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 6.3); ctx.fill();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = Math.max(1.5, R * 0.13);
+  ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.93, 0, 6.3); ctx.stroke();
+
+  ctx.strokeStyle = col;
+  ctx.fillStyle = col;
+  ctx.lineWidth = Math.max(2, R * 0.26);
+  ctx.lineCap = "round";
+  if (pk.kind === "magnet") {
+    ctx.beginPath(); ctx.arc(p.x, p.y - R * 0.04, R * 0.42, 0, Math.PI); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(p.x - R * 0.42, p.y - R * 0.04); ctx.lineTo(p.x - R * 0.42, p.y - R * 0.44);
+    ctx.moveTo(p.x + R * 0.42, p.y - R * 0.04); ctx.lineTo(p.x + R * 0.42, p.y - R * 0.44);
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(p.x - R * 0.55, p.y - R * 0.6, R * 0.26, R * 0.18);
+    ctx.fillRect(p.x + R * 0.29, p.y - R * 0.6, R * 0.26, R * 0.18);
+  } else if (pk.kind === "hover") {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(-0.16);
+    rr(ctx, -R * 0.64, -R * 0.16, R * 1.28, R * 0.3, R * 0.15); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.8)";
+    rr(ctx, -R * 0.5, -R * 0.06, R * 1.0, R * 0.08, R * 0.04); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(p.x - R * 0.3, p.y + R * 0.3); ctx.lineTo(p.x - R * 0.24, p.y + R * 0.5);
+    ctx.moveTo(p.x + R * 0.3, p.y + R * 0.3); ctx.lineTo(p.x + R * 0.24, p.y + R * 0.5);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - R * 0.62);
+    ctx.quadraticCurveTo(p.x + R * 0.62, p.y - R * 0.42, p.x + R * 0.52, p.y + R * 0.04);
+    ctx.quadraticCurveTo(p.x + R * 0.42, p.y + R * 0.56, p.x, p.y + R * 0.68);
+    ctx.quadraticCurveTo(p.x - R * 0.42, p.y + R * 0.56, p.x - R * 0.52, p.y + R * 0.04);
+    ctx.quadraticCurveTo(p.x - R * 0.62, p.y - R * 0.42, p.x, p.y - R * 0.62);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.7)";
+    ctx.lineWidth = Math.max(1, R * 0.07);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - R * 0.3); ctx.lineTo(p.x, p.y + R * 0.34);
+    ctx.moveTo(p.x - R * 0.24, p.y - R * 0.02); ctx.lineTo(p.x + R * 0.24, p.y - R * 0.02);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* هالات الباور-أبس حوالين اللاعبة */
+function drawAuras() {
+  const p = proj(S.x, S.y, CFG.playerZ);
+  const U = p.s;
+  if (S.magnet > 0) {
+    ctx.save();
+    ctx.globalAlpha = 0.34 + Math.sin(S.t * 5) * 0.1;
+    ctx.strokeStyle = "#ff8fd0";
+    ctx.lineWidth = Math.max(1.5, 0.022 * U);
+    for (let i = 0; i < 3; i++) {
+      const rr2 = (0.55 + i * 0.26) * U * (0.9 + Math.sin(S.t * 3 + i) * 0.08);
+      ctx.beginPath(); ctx.ellipse(p.x, p.y - 0.7 * U, rr2, rr2 * 0.42, 0, 0, 6.3); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (S.hover > 0) {
+    ctx.save();
+    const by = p.y - 0.02 * U;
+    const gs = 0.9 * U;
+    ctx.globalAlpha = 0.45 + Math.sin(S.t * 24) * 0.18;
+    ctx.drawImage(glowSprite, p.x - gs / 2, by - gs / 2 + 0.08 * U, gs, gs);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#101c34";
+    rr(ctx, p.x - 0.34 * U, by - 0.03 * U, 0.68 * U, 0.1 * U, 0.05 * U); ctx.fill();
+    ctx.fillStyle = "#7dffc4";
+    rr(ctx, p.x - 0.29 * U, by + 0.01 * U, 0.58 * U, 0.035 * U, 0.02 * U); ctx.fill();
+    ctx.restore();
+  }
+  if (S.shield > 0) {
+    const pulse = 0.94 + Math.sin(S.t * 6) * 0.05;
+    const low = S.shield < 3 && Math.floor(S.t * 8) % 2 === 0;
+    ctx.save();
+    ctx.globalAlpha = low ? 0.3 : 0.85;
+    ctx.strokeStyle = "#8fc4ff";
+    ctx.lineWidth = Math.max(2, 0.045 * U);
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - 0.72 * U, 0.62 * U * pulse, 0.9 * U * pulse, 0, 0, 6.3); ctx.stroke();
+    ctx.globalAlpha = low ? 0.08 : 0.16;
+    ctx.fillStyle = "#8fc4ff";
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - 0.72 * U, 0.62 * U * pulse, 0.9 * U * pulse, 0, 0, 6.3); ctx.fill();
+    ctx.restore();
+  }
 }
 
 /* =========================================================================
@@ -1163,15 +1555,22 @@ function draw() {
   far.sort((a, b) => b.z - a.z);
   for (const o of far) drawObstacle(o);
 
+  const pickFar = [], pickNear = [];
+  for (const pk of S.pickups) (pk.z > CFG.playerZ ? pickFar : pickNear).push(pk);
+  pickFar.sort((a, b) => b.z - a.z);
+  for (const pk of pickFar) drawPickup(pk);
+
   const coinsFar = [], coinsNear = [];
   for (const c of S.coinsArr) (c.z > CFG.playerZ ? coinsFar : coinsNear).push(c);
   coinsFar.sort((a, b) => b.z - a.z);
   for (const c of coinsFar) drawCoin(c);
 
-  if (S.mode !== "menu" || true) drawGirl();
+  if (S.mode !== "menu" || true) { drawGirl(); drawAuras(); }
 
   near.sort((a, b) => b.z - a.z);
   for (const o of near) drawObstacle(o);
+  pickNear.sort((a, b) => b.z - a.z);
+  for (const pk of pickNear) drawPickup(pk);
   coinsNear.sort((a, b) => b.z - a.z);
   for (const c of coinsNear) drawCoin(c);
 
@@ -1179,6 +1578,11 @@ function draw() {
 
   // تعتيم ناعم في القريب عشان الأرض متبقاش مسطحة
   ctx.drawImage(fadeSprite, 0, H * 0.72, W, H * 0.28);
+
+  if (S.distFlash > 0) {
+    ctx.fillStyle = "rgba(6,10,20," + (S.distFlash * 0.55).toFixed(3) + ")";
+    ctx.fillRect(0, 0, W, H);
+  }
 
   // وميض أحمر عند الخبطة
   if (S.hitFlash > 0) {
@@ -1216,6 +1620,15 @@ function sfx(kind, p) {
   else if (kind === "slide") tone(300, 0.18, "sawtooth", 0.05, 140);
   else if (kind === "move") tone(520, 0.05, "sine", 0.035, 620);
   else if (kind === "hit") { tone(180, 0.28, "square", 0.1, 70); tone(90, 0.3, "sine", 0.08, 50); }
+  else if (kind === "district") {
+    tone(392, 0.12, "triangle", 0.06, 523);
+    setTimeout(() => tone(523, 0.12, "triangle", 0.06, 659), 110);
+    setTimeout(() => tone(659, 0.2, "triangle", 0.06, 784), 220);
+  }
+  else if (kind === "pw_magnet") { tone(520, 0.10, "triangle", 0.09, 1040); setTimeout(() => tone(1040, 0.12, "triangle", 0.07, 1560), 90); }
+  else if (kind === "pw_hover") { tone(300, 0.10, "sawtooth", 0.07, 900); setTimeout(() => tone(900, 0.16, "sine", 0.08, 1300), 80); }
+  else if (kind === "pw_shield") { tone(660, 0.12, "sine", 0.08, 880); setTimeout(() => tone(880, 0.14, "sine", 0.07, 1180), 100); }
+  else if (kind === "shield_break") { tone(720, 0.22, "square", 0.07, 220); tone(360, 0.26, "sine", 0.07, 160); }
   else if (kind === "start") { tone(520, 0.12, "triangle", 0.08, 780); setTimeout(() => tone(780, 0.16, "triangle", 0.08, 1040), 110); }
 }
 /* ===== غنية الاسم: صوت مغنّى بالـ formants، كله من غير ملفات ===== */
@@ -1376,6 +1789,35 @@ const startScreen = document.getElementById("startScreen");
 const overScreen = document.getElementById("overScreen");
 const hud = document.getElementById("hud");
 
+const pwRow = document.getElementById("pwRow");
+const PW = {
+  magnet: { max: CFG.pwDur.magnet, icon: "🧲", color: "#ff8fd0" },
+  hover: { max: CFG.pwDur.hover, icon: "🛹", color: "#7dffc4" },
+  shield: { max: CFG.pwDur.shield, icon: "🛡️", color: "#8fc4ff" }
+};
+for (const k in PW) {
+  const d = document.createElement("div");
+  d.className = "pw";
+  d.innerHTML = "<b>" + PW[k].icon + "</b><i><s></s></i>";
+  pwRow.appendChild(d);
+  PW[k].el = d;
+  PW[k].bar = d.querySelector("s");
+}
+function updatePw() {
+  let any = false;
+  for (const k in PW) {
+    const t = S[k];
+    const on = t > 0 && S.mode === "play";
+    PW[k].el.style.display = on ? "flex" : "none";
+    if (on) {
+      any = true;
+      PW[k].bar.style.transform = "scaleX(" + clamp(t / PW[k].max, 0, 1).toFixed(3) + ")";
+      PW[k].bar.style.background = PW[k].color;
+    }
+  }
+  pwRow.classList.toggle("on", any);
+}
+
 let lastHud = -1;
 function paintHearts() {
   const items = elHearts.children;
@@ -1389,6 +1831,7 @@ function updateHud(force) {
   const sc = Math.floor(S.score);
   if (force || sc !== lastHud) { elScore.textContent = arNum(sc); lastHud = sc; }
   if (elCoins.textContent !== arNum(S.coins)) elCoins.textContent = arNum(S.coins);
+  updatePw();
 }
 
 let best = 0;
@@ -1553,6 +1996,54 @@ if (params.has("songtest")) {
       document.body.appendChild(d);
     }
   })();
+}
+
+if (params.has("district")) {
+  soundOn = false;
+  startGame();
+  const id = params.get("district") || "city";
+  const idx = Math.max(0, ORDER.indexOf(id));
+  S.district = idx;
+  setTheme(ORDER[idx]);
+  S.distEnd = S.camZ + D_LEN[ORDER[idx]];
+  S.camZ = 120; S.score = 640;
+  S.scenery.length = 0;
+  for (let i = 0; i < 18; i++) addScenery(CFG.farZ * (0.1 + i * 0.052));
+  S.distFlash = 0;
+  startScreen.style.display = "none";
+  overScreen.style.display = "none";
+}
+
+if (params.has("sim")) {
+  soundOn = false;
+  const mode = params.get("sim");
+  startGame();
+  if (mode === "magnet") S.magnet = 999;
+  if (mode === "hover") S.hover = 999;
+  if (mode === "shield") S.shield = 999;
+  const STEP = 1 / 60;
+  for (let i = 0; i < 3600; i++) {
+    if (mode === "none" || mode === "magnet") autopilot();
+    if (mode === "hover") { /* لا مساعد: الحوامة لوحدها */ }
+    update(STEP);
+  }
+  const d = document.createElement("div");
+  d.id = "simout";
+  d.textContent = "SIM " + JSON.stringify({
+    mode: mode, coins: S.coins, score: Math.floor(S.score), hearts: S.hearts,
+    dist: Math.floor(S.camZ), mode2: S.mode
+  });
+  document.body.appendChild(d);
+}
+
+if (params.has("pwtest")) {
+  startGame();
+  startScreen.style.display = "none"; overScreen.style.display = "none";
+  grantPower("magnet"); grantPower("hover"); grantPower("shield");
+  S.magnet = 6; S.hover = 5; S.shield = 10;
+  S.pickups.push({ kind: "magnet", lane: 0, z: 15, spin: 0.4, got: false });
+  S.pickups.push({ kind: "hover", lane: 1, z: 24, spin: 1.6, got: false });
+  S.pickups.push({ kind: "shield", lane: 2, z: 33, spin: 3.1, got: false });
 }
 
 if (BENCH) {
