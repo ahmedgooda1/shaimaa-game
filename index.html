@@ -369,6 +369,7 @@ function resetWorld() {
   S.speed = CFG.speedStart; S.t = 0;
   S.score = 0; S.coins = 0; S.hearts = CFG.hearts; S.invuln = 0;
   S.combo = 0; S.comboT = 0; S.shake = 0; S.hitFlash = 0;
+  praiseCool = 0;
   for (let i = 0; i < 14; i++) addScenery(CFG.farZ * (0.12 + i * 0.062));
   // الطريق مش فاضي من الأول
   for (let z = 22; z < CFG.spawnAhead - 4; z += rnd(17, 25)) spawnGroup(z);
@@ -490,6 +491,7 @@ function update(dt) {
   if (S.invuln > 0) S.invuln -= dt;
   if (S.hitFlash > 0) S.hitFlash -= dt * 2.6;
   if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 26);
+  if (praiseCool > 0) praiseCool -= dt;
   if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { S.combo = 0; updateCombo(); } }
   if (S.landT > 0) S.landT -= dt;
 
@@ -513,6 +515,11 @@ function update(dt) {
   for (let i = S.obstacles.length - 1; i >= 0; i--) {
     const o = S.obstacles[i];
     o.z -= move;
+    if (!o.near && Math.abs(o.z - CFG.playerZ) < 11 && o.lane === S.lane) o.near = true;
+    if (!o.cleared && o.z < CFG.playerZ - 0.9) {
+      o.cleared = true;
+      if (!o.hit && o.near) praise();
+    }
     if (o.z < 0.6) S.obstacles.splice(i, 1);
   }
   for (let i = S.coinsArr.length - 1; i >= 0; i--) {
@@ -1199,6 +1206,27 @@ function sfx(kind, p) {
 }
 /* ===== غنية الاسم: صوت مغنّى بالـ formants، كله من غير ملفات ===== */
 let songTimer = null, songMaster = null;
+
+/* أصوات المدح — ملفات mp3 جانب الصفحة */
+const PRAISE = ["praise1.mp3", "praise2.mp3", "praise3.mp3", "praise4.mp3"];
+const praiseClips = [];
+let praiseIdx = 0, praiseCool = 0;
+function loadPraise() {
+  for (const src of PRAISE) {
+    const a = new Audio();
+    a.src = src;
+    a.preload = "auto";
+    a.volume = 0.95;
+    praiseClips.push(a);
+  }
+}
+function praise() {
+  if (!soundOn || praiseCool > 0 || !praiseClips.length) return;
+  const a = praiseClips[praiseIdx % praiseClips.length];
+  praiseIdx++;
+  praiseCool = 7;
+  try { a.currentTime = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { }
+}
 function songBus() {
   const a = ac(); if (!a) return null;
   if (!songMaster) {
@@ -1330,6 +1358,7 @@ document.getElementById("bestStart").textContent = arNum(best);
 
 function startGame() {
   ac();
+  if (!praiseClips.length) loadPraise();
   resetWorld();
   S.mode = "play";
   lastHud = -1;
