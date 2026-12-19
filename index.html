@@ -266,10 +266,10 @@ const SHOP_ZONES = {
   park: [0, 7, 8, 3, 9],      // الحديقة: بيوت وأكل شعبي وكافيه
   night: [1, 5, 3, 9, 4]      // بالليل: مطاعم وكبابجي وكافيه وجيم
 };
-const SHOP_H = 3.6;   // ارتفاع المحل — واحد لكل المحلات
+const SHOP_H = 2.6;   // ارتفاع المحل — واحد لكل المحلات، وصغير عشان الشارع يبان أوسع
 function shopW(sh) {
   // العرض بيكبر مع طول الاسم بس، مش أكتر، فالمحل يفضل صغير والاسم ياخد نفس الحجم
-  return clamp(4.2 + (sh.name.length - 8) * 0.07, 4.2, 5.3);
+  return clamp(3.4 + (sh.name.length - 8) * 0.055, 3.4, 4.35);
 }
 let lastShop = null;
 function pickShop() {
@@ -606,7 +606,7 @@ function addScenery(z) {
     item.shop = pickShop();
     // ارتفاع واحد لكل المحلات عشان حجم حروف اللافتة يطلع واحد على كل مبنى
     item.h = SHOP_H;
-    item.d = rnd(3.0, 3.9);
+    item.d = rnd(2.4, 3.2);
     item.w = shopW(item.shop);
     // بعيد عن الطريق شوية — الرصيف قدامها فاضي
     item.x = side * (ROAD_HALF + 1.7 + item.w / 2 + rnd(0, 0.45));
@@ -1118,7 +1118,7 @@ function drawShopFront(it) {
     shade(it.cFront, dk), shade(it.cTop, dk), shade(it.cSide, dk));
   if (f.w < 12) return;
   const fx = f.x, fy = f.y, fw = f.w, fh = f.h;
-  const gy = fy + fh * 0.40, gh = fh * 0.60;
+  const gy = fy + fh * 0.38, gh = fh * 0.62;
 
   // شبابيك الدور اللي فوق
   if (fh * 0.44 > 10) {
@@ -1143,7 +1143,7 @@ function drawShopFront(it) {
 
   // اللافتة — حجم حرف واحد على كل المحلات، والاسم بيخف بدل ما يتقطع على طرف الشاشة
   const sgnX = fx + fw * 0.04, sgnW = fw * 0.92;
-  const sgnY = gy + gh * 0.02, sgnH = gh * 0.72;
+  const sgnY = gy + gh * 0.02, sgnH = gh * 0.74;
   const baseA = ctx.globalAlpha;
   if (dk < 0.75) { ctx.save(); ctx.shadowColor = sh.text; ctx.shadowBlur = Math.max(4, sgnH * 0.5); }
   ctx.fillStyle = sh.sign;
@@ -1968,7 +1968,7 @@ function singPhrase(dest) {
   }
 }
 /* موسيقى الخلفية: لكل اسم أغنيتها — شيماء ليها أغنيتها، وشهد على موسيقى اللعبة */
-const MUSIC_SRC = { shaimaa: "shaimaa.mp3", shahd: "music.mp3" };
+const MUSIC_SRC = { shaimaa: "song_shaimaa.mp3", shahd: "music.mp3" };
 let musicSrc = MUSIC_SRC.shaimaa;
 const bgMusic = mkAudio(musicSrc);
 bgMusic.loop = true;
@@ -2555,7 +2555,7 @@ if (params.has("shops")) {
     const side = i % 2 === 0 ? -1 : 1;
     S.scenery.push({
       kind: "shop", z: z0 + i * 8, side: side, seed: Math.random(), shop: sh,
-      w: shopW(sh), h: SHOP_H, d: 3.5,
+      w: shopW(sh), h: SHOP_H, d: 2.8,
       x: side * (ROAD_HALF + 1.7 + shopW(sh) / 2), cFront: sh.a, cTop: sh.b, cSide: sh.b
     });
   });
