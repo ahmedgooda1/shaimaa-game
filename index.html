@@ -1160,7 +1160,34 @@ function drawShopFront(it) {
     ctx.globalAlpha = baseA;
     ctx.restore();
   }
-lStyle = shade(sh.b, dk);
+  // مظلة مخططة
+  const awY = gy + gh * 0.36, awH = Math.max(1.5, gh * 0.11);
+  const stripes = Math.max(4, Math.round(fw / 12));
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = shade(sh.awn[i % 2], Math.min(1, dk + 0.18));
+    ctx.fillRect(fx + fw * 0.04 + (i * fw * 0.92) / stripes, awY, (fw * 0.92) / stripes + 0.6, awH);
+  }
+  ctx.fillStyle = "rgba(0,0,0,.22)";
+  ctx.fillRect(fx + fw * 0.04, awY + awH, fw * 0.92, Math.max(1, awH * 0.18));
+
+  // الشباك
+  const wx = fx + fw * 0.07, wy = awY + awH + Math.max(1, gh * 0.03);
+  const ww = fw * 0.58, wh = gy + gh * 0.96 - wy;
+  if (wh > 2) {
+    const grd = ctx.createLinearGradient(0, wy, 0, wy + wh);
+    grd.addColorStop(0, sh.glass1);
+    grd.addColorStop(1, sh.glass2);
+    ctx.fillStyle = grd;
+    ctx.fillRect(wx, wy, ww, wh);
+    ctx.fillStyle = "rgba(0,0,0,.16)";
+    for (let i = 1; i < 3; i++) ctx.fillRect(wx, wy + (wh * i) / 3, ww, Math.max(1, wh * 0.035));
+    ctx.fillStyle = "rgba(255,255,255,.22)";
+    ctx.fillRect(wx, wy, Math.max(1, ww * 0.05), wh);
+  }
+
+  // الباب
+  const dx = fx + fw * 0.71, dw = fw * 0.2;
+  ctx.fillStyle = shade(sh.b, dk);
   ctx.fillRect(dx, wy, dw, gy + gh * 0.96 - wy);
   ctx.fillStyle = "rgba(255,255,255,.3)";
   ctx.fillRect(dx + dw * 0.16, wy + (gy + gh * 0.96 - wy) * 0.18, dw * 0.68, (gy + gh * 0.96 - wy) * 0.52);
