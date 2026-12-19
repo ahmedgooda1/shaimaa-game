@@ -324,7 +324,8 @@ const S = {
   nextSpawnZ: 60, nextSceneZ: 20, lastTime: 0, shake: 0,
   combo: 0, comboT: 0,
   magnet: 0, shield: 0, pickups: [], nextPickZ: 90,
-  district: 0, distEnd: 520, distFlash: 0
+  district: 0, distEnd: 520, distFlash: 0,
+  crossAt: 620
 };
 
 /* ---------- canvas ---------- */
@@ -574,6 +575,7 @@ function resetWorld() {
   S.district = 0; S.distFlash = 0;
   setTheme("city");
   S.distEnd = D_LEN.city;
+  S.crossAt = 520 + rnd(0, 160);
   praiseCool = 0;
   for (let i = 0; i < 14; i++) addScenery(CFG.farZ * (0.12 + i * 0.062));
   // الطريق مش فاضي من الأول
@@ -735,6 +737,19 @@ function grantPower(kind) {
   updatePw();
 }
 
+/* ---------- سكة حديد: مزلقان بيعديه قطر ---------- */
+function addTrain(lane, z) {
+  S.obstacles.push({ type: "train", lane: lane, z: z, w: 1.02, h: 2.05, d: 11, y: 0, hit: false, seed: Math.random() });
+}
+function spawnCrossing() {
+  const it = { kind: "crossing", x: 0, z: 80, seed: Math.random(), age: 0, dir: Math.random() < 0.5 ? 1 : -1 };
+  S.scenery.push(it);
+  // قطر واقف على حارة واحدة: عائق حقيقي، وفيه دايماً حارتين فاضيين
+  if (Math.random() < 0.6) addTrain((Math.random() * 3) | 0, 80 - 5);
+  showDistrict("سكة حديد — قطر جاي!");
+  sfx("bell");
+}
+
 function addObstacle(type, lane, z) {
   const base = { type: type, lane: lane, z: z, hit: false };
   if (type === "low") { base.w = 0.78; base.h = 0.78; base.d = 0.8; base.y = 0; }
@@ -827,9 +842,12 @@ function update(dt) {
     if (pk.z < 0.6) S.pickups.splice(i, 1);
   }
   for (let i = S.scenery.length - 1; i >= 0; i--) {
-    S.scenery[i].z -= move;
-    if (S.scenery[i].z < 0.8) S.scenery.splice(i, 1);
+    const sc0 = S.scenery[i];
+    sc0.z -= move;
+    if (sc0.kind === "crossing") sc0.age += dt;
+    if (sc0.z < 0.8) S.scenery.splice(i, 1);
   }
+  if (S.camZ > S.crossAt - 100) { spawnCrossing(); S.crossAt += 560 + rnd(0, 260); }
   for (let i = S.fx.length - 1; i >= 0; i--) {
     const f = S.fx[i];
     f.life -= dt;
@@ -1222,6 +1240,98 @@ function drawShopFront(it) {
   ctx.fillRect(fx, gy - Math.max(1, fh * 0.012), fw, Math.max(1.5, fh * 0.014));
 }
 
+function drawCrossing(it) {
+  const z = it.z;
+  if (z > CFG.farZ || z < 5.2) return;
+  const fade = clamp((z - 5.2) / 4, 0, 1);
+  ctx.globalAlpha = fade;
+  const HW = 3.9, D = 3.2;
+  const yAt = zz => horizon + CFG.camY * (focal / zz);
+  const nL = W * 0.5 - HW * (focal / z), nR = W * 0.5 + HW * (focal / z);
+  const fL = W * 0.5 - HW * (focal / (z + D)), fR = W * 0.5 + HW * (focal / (z + D));
+  const yn = yAt(z), yf = yAt(z + D);
+  // فرشة السكة
+  ctx.fillStyle = "#22262d";
+  ctx.beginPath(); ctx.moveTo(fL, yf); ctx.lineTo(fR, yf); ctx.lineTo(nR, yn); ctx.lineTo(nL, yn); ctx.closePath(); ctx.fill();
+  // عوارض
+  ctx.fillStyle = "#54402c";
+  for (let i = 0; i < 9; i++) {
+    const t0 = i / 9, t1 = (i + 0.55) / 9;
+    const z0 = z + D * (1 - t0), z1 = z + D * (1 - t1);
+    const a = W * 0.5 - HW * 0.95 * (focal / z0), b = W * 0.5 + HW * 0.95 * (focal / z0);
+    const c = W * 0.5 - HW * 0.95 * (focal / z1), d2 = W * 0.5 + HW * 0.95 * (focal / z1);
+    ctx.beginPath(); ctx.moveTo(a, yAt(z0)); ctx.lineTo(b, yAt(z0)); ctx.lineTo(d2, yAt(z1)); ctx.lineTo(c, yAt(z1)); ctx.closePath(); ctx.fill();
+  }
+  // القضبان
+  ctx.strokeStyle = "#dfe6f0"; ctx.lineWidth = Math.max(2, 0.12 * (focal / z));
+  for (const off of [-0.55, 0.55]) {
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5 + off * (focal / z), yAt(z) - Math.max(1, 0.05 * (focal / z)));
+    ctx.lineTo(W * 0.5 + off * (focal / (z + D)), yAt(z + D) - Math.max(1, 0.05 * (focal / (z + D))));
+    ctx.stroke();
+  }
+  // إشارة نور أحمر على الجانبين
+  const blink = (it.age % 0.7) < 0.35;
+  for (const side of [-1, 1]) {
+    const px = W * 0.5 + side * HW * 1.02 * (focal / z);
+    const pTop = yAt(z) - 2.2 * (focal / z);
+    ctx.strokeStyle = "#5b6068"; ctx.lineWidth = Math.max(1.5, 0.06 * (focal / z));
+    ctx.beginPath(); ctx.moveTo(px, yAt(z)); ctx.lineTo(px, pTop); ctx.stroke();
+    ctx.fillStyle = blink ? "#ff3b30" : "#5a1a16";
+    ctx.beginPath(); ctx.arc(px, pTop, Math.max(1.6, 0.12 * (focal / z)), 0, 6.3); ctx.fill();
+    if (blink) {
+      const gs = 0.9 * (focal / z);
+      ctx.globalAlpha = fade * 0.5;
+      ctx.drawImage(glowSprite, px - gs / 2, pTop - gs / 2, gs, gs);
+      ctx.globalAlpha = fade;
+    }
+  }
+  // القطر اللي بيعدي — بيخلص قبل ما توصل بـ26 متر
+  if (t > 0.03 && t < 0.97) {
+    const tt = (t - 0.03) / 0.94;
+    const tx = it.dir * (-17 + 34 * tt);
+    const half = 9;
+    const s = focal / z;
+    const sx0 = W * 0.5 + (tx - half) * s, sx1 = W * 0.5 + (tx + half) * s;
+    const yTop = horizon + (CFG.camY - 3.1) * s, yBot = horizon + CFG.camY * s;
+    const body = ctx.createLinearGradient(0, yTop, 0, yBot);
+    body.addColorStop(0, "#3f6f5a"); body.addColorStop(0.55, "#2c5343"); body.addColorStop(1, "#1d3a2f");
+    ctx.fillStyle = body;
+    rr(ctx, Math.min(sx0, sx1), yTop, Math.abs(sx1 - sx0), yBot - yTop, Math.max(2, 0.25 * s)); ctx.fill();
+    ctx.fillStyle = "rgba(190,235,255,.85)";
+    const wW = Math.abs(sx1 - sx0) / 9;
+    for (let i = 0; i < 8; i++) {
+      ctx.fillRect(Math.min(sx0, sx1) + wW * (0.5 + i), yTop + (yBot - yTop) * 0.18, wW * 0.62, (yBot - yTop) * 0.26);
+    }
+    const hx = it.dir > 0 ? sx1 : sx0;
+    const gs2 = 1.5 * s;
+    ctx.globalAlpha = fade * 0.75;
+    ctx.drawImage(glowSprite, hx - gs2 / 2, yTop + (yBot - yTop) * 0.42 - gs2 / 2, gs2, gs2);
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = "#fff6c8";
+    ctx.beginPath(); ctx.arc(hx, yTop + (yBot - yTop) * 0.45, Math.max(1.6, 0.1 * s), 0, 6.3); ctx.fill();
+  }
+  // حواجز المزلقان — مقفولة وهي بعيدة، ومفتوحة قبل ما توصل
+  const t = clamp((80 - z) / 56, 0, 1);
+  const closed = t < 0.9;
+  for (const side of [-1, 1]) {
+    const px = W * 0.5 + side * HW * 1.05 * (focal / z);
+    const barY = closed ? 1.0 : 2.7;          // ارتفاع العمود: نازل ولا مرفوع
+    const gy = yAt(z) - barY * (focal / z);
+    ctx.fillStyle = "#7a818c";
+    ctx.fillRect(px - 1.5, gy, 3, barY * (focal / z));
+    const len = HW * 0.95 * (focal / z);
+    const barH = Math.max(3, 0.2 * (focal / z));
+    const x0 = side < 0 ? px : px - len;
+    ctx.fillStyle = "rgba(30,34,40,.45)";
+    ctx.fillRect(x0 - 1, gy - 1, len + 2, barH + 2);
+    ctx.fillStyle = "#ff5a3c"; ctx.fillRect(x0, gy, len, barH);
+    ctx.fillStyle = "#f4f6fa";
+    for (let i = 0; i < 5; i++) ctx.fillRect(x0 + (i * len) / 5, gy, len / 10, barH);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function drawScenery() {
   const list = S.scenery.slice().sort((x, y) => y.z - x.z);
   for (const it of list) {
@@ -1293,6 +1403,8 @@ function drawScenery() {
       ctx.fillRect(p.x - w * 0.28, y + h * 0.34, w * 0.56, Math.max(1.5, h * 0.1));
       ctx.fillRect(p.x - w * 0.18, y + h * 0.58, w * 0.36, Math.max(1.5, h * 0.1));
       ctx.globalAlpha = fade;
+    } else if (it.kind === "crossing") {
+      drawCrossing(it);
     } else if (it.kind === "shop") {
       drawShopFront(it);
     } else if (it.kind === "tree") {
@@ -1478,6 +1590,21 @@ function drawObstacle(o) {
     ctx.globalAlpha = 0.8 * nearFade;
     ctx.drawImage(glowSprite, W * 0.5 + cx * s - gs / 2, top - gs / 2, gs, gs);
     ctx.globalAlpha = nearFade;
+  } else if (o.type === "train") {
+    // قطر واقف على السكة — لازم تغيّر حارة
+    const f = drawBox(cx, 0, z, o.w, o.h, o.d, "#2c5343", "#3f6f5a", "#1d3a2f");
+    if (f.w > 10) {
+      ctx.fillStyle = "rgba(190,235,255,.85)";
+      ctx.fillRect(f.x + f.w * 0.12, f.y + f.h * 0.16, f.w * 0.5, f.h * 0.16);
+      ctx.fillStyle = "#f4f6fa";
+      ctx.fillRect(f.x + f.w * 0.12, f.y + f.h * 0.5, f.w * 0.76, Math.max(2, f.h * 0.05));
+      const s = focal / z, gs = 0.9 * s;
+      ctx.globalAlpha = nearFade * 0.85;
+      ctx.drawImage(glowSprite, f.x + f.w * 0.5 - gs / 2, f.y + f.h * 0.72 - gs / 2, gs, gs);
+      ctx.globalAlpha = nearFade;
+      ctx.fillStyle = "#fff6c8";
+      ctx.beginPath(); ctx.arc(f.x + f.w * 0.5, f.y + f.h * 0.72, Math.max(1.6, 0.09 * s), 0, 6.3); ctx.fill();
+    }
   } else {
     // عربية واقفة — تلفّي حواليها
     const hue = o.hue || 210;
@@ -1844,6 +1971,11 @@ function sfx(kind, p) {
   else if (kind === "hit") { tone(180, 0.28, "square", 0.1, 70); tone(90, 0.3, "sine", 0.08, 50); }
   else if (kind === "buy") { tone(660, 0.1, "triangle", 0.08, 990); setTimeout(() => tone(990, 0.18, "triangle", 0.07, 1320), 100); }
   else if (kind === "nope") { tone(220, 0.14, "square", 0.05, 160); }
+  else if (kind === "bell") {
+    tone(880, 0.12, "square", 0.06, 880);
+    setTimeout(() => tone(660, 0.12, "square", 0.06, 660), 180);
+    setTimeout(() => tone(880, 0.12, "square", 0.06, 880), 360);
+  }
   else if (kind === "district") {
     tone(392, 0.12, "triangle", 0.06, 523);
     setTimeout(() => tone(523, 0.12, "triangle", 0.06, 659), 110);
@@ -2545,6 +2677,17 @@ if (params.has("musictest")) {
       err: bgMusic.error ? bgMusic.error.code : null
     });
   }, 2600);
+}
+
+if (params.has("cross")) {
+  soundOn = false;
+  startGame();
+  startScreen.style.display = "none";
+  S.obstacles.length = 0; S.coinsArr.length = 0; S.pickups.length = 0; S.scenery.length = 0;
+  S.camZ = 300; S.score = 300;
+  const cz = parseFloat(params.get("cz") || "34");
+  S.scenery.push({ kind: "crossing", x: 0, z: cz, seed: 0.3, age: parseFloat(params.get("age") || "0"), dir: 1 });
+  if (params.get("train") !== null) addTrain(parseInt(params.get("train") || "0", 10) || 0, cz - 7);
 }
 
 if (params.has("zonecheck")) {
