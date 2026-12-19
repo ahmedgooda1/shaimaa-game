@@ -50,14 +50,17 @@
   .pw b{font-size:17px;line-height:1;font-weight:400}
   .pw i{display:block;width:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
   .pw i s{display:block;height:100%;width:100%;background:#6ef0ff;transform-origin:right center}
-  #distToast{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%) scale(.9);z-index:11;
-    padding:9px 20px;border-radius:18px;background:rgba(8,14,30,.72);border:1px solid rgba(110,240,255,.55);
-    color:#eafcff;font-size:19px;font-weight:900;opacity:0;pointer-events:none;
-    transition:opacity .35s,transform .35s;text-shadow:0 0 16px rgba(110,240,255,.65);
+  /* اسم المنطقة فوق الشاشة، بعيد عن الطريق */
+  #distToast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 96px);
+    transform:translate(-50%,-8px) scale(.96);z-index:11;max-width:72vw;text-align:center;
+    padding:6px 14px;border-radius:13px;background:rgba(8,14,30,.66);border:1px solid rgba(110,240,255,.5);
+    color:#eafcff;font-size:14px;font-weight:900;opacity:0;pointer-events:none;white-space:nowrap;
+    transition:opacity .3s,transform .3s;text-shadow:0 0 12px rgba(110,240,255,.55);
     -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-  #distToast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #distToast.on{opacity:1;transform:translate(-50%,0) scale(1)}
   /* المتجر والمهام فوق شاشة البداية */
   #shopScreen,#misScreen{z-index:14}
+  #shopScreen .card,#misScreen .card{background:linear-gradient(165deg,#151c30,#0a0e1a)}
   /* ---------- screens ---------- */
   .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     padding:calc(env(safe-area-inset-top,0px) + 18px) 20px calc(env(safe-area-inset-bottom,0px) + 18px);
@@ -107,7 +110,7 @@
   .item:active{transform:scale(.97)}
   .item.on{border-color:#6ef0ff;box-shadow:0 0 16px rgba(56,214,255,.45);color:#fff}
   .item .sw{width:100%;height:30px;border-radius:10px;margin-bottom:6px;border:1px solid rgba(255,255,255,.16)}
-  .item small{display:block;font-size:11.5px;opacity:.8;font-weight:700;margin-top:3px}
+  .item small{display:block;font-size:13px;opacity:.92;font-weight:800;margin-top:4px;letter-spacing:0}
   .item .price{display:block;font-size:12px;color:#ffd166;margin-top:4px;font-weight:900}
   .item.poor .price{color:#ff8b8b}
   #shopMsg{font-size:12.5px;font-weight:800;color:#ffd166;height:16px;margin-top:2px}
@@ -2076,17 +2079,23 @@ loadMissions();
 renderMissions();
 document.getElementById("misBtn").addEventListener("click", () => {
   renderMissions();
+  startScreen.classList.add("hide");
   misScreen.classList.remove("hide");
 });
-document.getElementById("misClose").addEventListener("click", () => misScreen.classList.add("hide"));
+document.getElementById("misClose").addEventListener("click", () => {
+  misScreen.classList.add("hide");
+  if (S.mode === "menu") startScreen.classList.remove("hide");
+});
 document.getElementById("shopBtn").addEventListener("click", () => {
   renderShop();
   shopMsg("", false);
+  startScreen.classList.add("hide");
   shopScreen.classList.remove("hide");
 });
 document.getElementById("shopClose").addEventListener("click", () => {
   shopScreen.classList.add("hide");
   applyName(PICK, true);
+  if (S.mode === "menu") startScreen.classList.remove("hide");
 });
 
 function startGame() {
