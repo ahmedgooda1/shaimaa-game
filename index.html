@@ -92,6 +92,33 @@
   .stat b{display:block;font-size:26px;font-weight:900;color:#6ef0ff;line-height:1.2}
   .stat small{font-size:12px;opacity:.75;font-weight:700}
   .over-title{font-size:32px;font-weight:900;margin:0 0 2px}
+  #bankPill{display:inline-flex;gap:7px;align-items:center;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,209,102,.35);border-radius:14px;padding:5px 13px;font-size:15px;
+    font-weight:900;color:#ffd166;margin:2px 0 4px}
+  .shopRow{display:flex;gap:8px;justify-content:center;margin:8px 0 2px;flex-wrap:wrap}
+  .item{flex:1 1 88px;max-width:130px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);
+    border-radius:16px;padding:9px 7px;color:#dff3ff;font-family:inherit;font-weight:900;font-size:14px;
+    cursor:pointer;transition:transform .1s,border-color .15s,box-shadow .15s}
+  .item:active{transform:scale(.97)}
+  .item.on{border-color:#6ef0ff;box-shadow:0 0 16px rgba(56,214,255,.45);color:#fff}
+  .item .sw{width:100%;height:30px;border-radius:10px;margin-bottom:6px;border:1px solid rgba(255,255,255,.16)}
+  .item small{display:block;font-size:11.5px;opacity:.8;font-weight:700;margin-top:3px}
+  .item .price{display:block;font-size:12px;color:#ffd166;margin-top:4px;font-weight:900}
+  .item.poor .price{color:#ff8b8b}
+  #shopMsg{font-size:12.5px;font-weight:800;color:#ffd166;height:16px;margin-top:2px}
+  #shopMsg.err{color:#ff8b8b}
+  .shopTitle{font-size:13px;opacity:.75;font-weight:800;margin:12px 0 0}
+  .mis{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;
+    padding:10px 12px;margin:9px 0;text-align:right}
+  .misTop{display:flex;justify-content:space-between;font-size:14px;font-weight:900;gap:8px}
+  .misTop b{color:#6ef0ff;font-size:13px;white-space:nowrap}
+  .misBar{height:6px;border-radius:3px;background:rgba(255,255,255,.16);margin:8px 0 7px;overflow:hidden}
+  .misBar s{display:block;height:100%;background:linear-gradient(270deg,#6ef0ff,#7dffc4);
+    transform-origin:right center;transition:transform .3s}
+  .misBtn{width:100%;border-radius:12px;padding:8px;font-family:inherit;font-size:13px;font-weight:900;
+    background:rgba(255,209,102,.18);color:#ffd166;border:1px solid rgba(255,209,102,.42);cursor:pointer}
+  .misBtn.done{background:rgba(125,255,196,.18);color:#7dffc4;border-color:rgba(125,255,196,.45)}
+  .misBtn.locked{background:rgba(255,255,255,.05);color:#8fa2b8;border-color:rgba(255,255,255,.12)}
   .over-sub{font-size:15px;opacity:.8;font-weight:700;margin-bottom:16px}
   .tiny{font-size:11.5px;opacity:.5;margin-top:14px;font-weight:700}
 </style>
@@ -109,6 +136,28 @@
 <div id="pwRow"></div>
 <div id="distToast"></div>
 
+<div class="screen hide" id="misScreen">
+  <div class="card">
+    <div class="over-title" style="font-size:26px">مهام النهارده</div>
+    <div class="sub" style="margin:2px 0 6px">بتتغير كل يوم، والجايزة عملات</div>
+    <div id="misList"></div>
+    <button class="btn" id="misClose" style="margin-top:14px">تمام</button>
+  </div>
+</div>
+
+<div class="screen hide" id="shopScreen">
+  <div class="card">
+    <div class="over-title" style="font-size:26px">المتجر</div>
+    <div id="bankPill">🪙 <span id="bankNum">٠</span></div>
+    <div class="shopTitle">الشخصية</div>
+    <div class="shopRow" id="charRow"></div>
+    <div class="shopTitle">الملابس</div>
+    <div class="shopRow" id="fitRow"></div>
+    <div id="shopMsg"></div>
+    <button class="btn" id="shopClose" style="margin-top:12px">تمام</button>
+  </div>
+</div>
+
 <div class="screen" id="startScreen">
   <div class="card">
     <div class="sub" style="margin:0 0 2px">هدية ليكي</div>
@@ -123,7 +172,11 @@
       <b>اسحبي</b> يمين وشمال تغيّري الحارة · <b>ارفعي</b> تنطّي · <b>انزلي</b> تتزحلقي<br>
       ولمسة واحدة في أي حتة تنطّي برضه
     </div>
-    <div class="best">أعلى نتيجة: <span id="bestStart">٠</span></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" id="shopBtn" style="margin-top:0">🛍️ المتجر</button>
+      <button class="btn ghost" id="misBtn" style="margin-top:0">🎯 المهام</button>
+    </div>
+    <div class="best">أعلى نتيجة: <span id="bestStart">٠</span> · رصيدك: <span id="bankStart">٠</span> 🪙</div>
     <div class="tiny">٣ قلوب — والسرعة بتزيد كل شوية</div>
   </div>
 </div>
@@ -210,7 +263,7 @@ const THEMES = {
     mix: ["tree", "tree", "bench", "lamp", "bin"] },
   night: { name: "وسط البلد بالليل", sky: ["#050a18", "#0a1430", "#131f42", "#1d2b52"], sun: null,
     road: ["#2c313d", "#282d38"], line: "rgba(120,240,255,.85)", side: "#1b2230", side2: "#232c3d",
-    fog: "rgba(80,140,255,.14)", far: "#22304f", far2: "#16203a", neon: true,
+    fog: "rgba(80,140,255,.14)", far: "#22304f", far2: "#16203a", neon: true, bld: 0.46,
     mix: ["building", "building", "lamp", "sign"] }
 };
 const ORDER = ["city", "tunnel", "bridge", "metro", "park", "night"];
@@ -473,7 +526,7 @@ function resetWorld() {
   S.speed = CFG.speedStart; S.t = 0;
   S.score = 0; S.coins = 0; S.hearts = CFG.hearts; S.invuln = 0;
   S.combo = 0; S.comboT = 0; S.shake = 0; S.hitFlash = 0;
-  S.magnet = 0; S.hover = 0; S.shield = 0;
+  S.magnet = 0; S.hover = 0; S.shield = 0; S.powCount = 0;
   S.pickups.length = 0;
   S.nextPickZ = CFG.pickFirst;
   S.district = 0; S.distFlash = 0;
@@ -620,6 +673,7 @@ function grantPower(kind) {
   else if (kind === "hover") { S.hover = CFG.pwDur.hover; S.sliding = 0; S.vy = 0; S.onGround = false; }
   else S.shield = CFG.pwDur.shield;
   S.score += 25;
+  S.powCount = (S.powCount || 0) + 1;
   sfx("pw_" + kind);
   for (let i = 0; i < 16; i++) {
     S.fx.push({ x: laneX(0) + rnd(-0.5, 0.5), y: rnd(0.4, 2), z: pz + rnd(-0.4, 0.6),
@@ -989,7 +1043,7 @@ function drawGround() {
 function drawScenery() {
   const list = S.scenery.slice().sort((x, y) => y.z - x.z);
   for (const it of list) {
-    if (it.z > CFG.farZ || it.z < 0.9) continue;
+    if (it.z > CFG.farZ || it.z < 3.4) continue;
     const p = proj(it.x, 0, it.z);
     const sc = p.s;
     const fade = clamp(1 - (it.z - 55) / 40, 0.15, 1);
@@ -997,7 +1051,7 @@ function drawScenery() {
 
     if (it.kind === "building") {
       const hue = it.hue;
-      const dim = it.back ? 0.82 : 1;
+      const dim = (it.back ? 0.82 : 1) * (THEME.bld || 1);
       const f = drawBox(it.x, 0, it.z, it.w, it.h, it.d,
         "hsl(" + hue + ",16%," + (58 * dim) + "%)",
         "hsl(" + hue + ",18%," + (70 * dim) + "%)",
@@ -1379,9 +1433,10 @@ function drawAuras() {
 /* =========================================================================
    شيماء — الشخصية
    ========================================================================= */
-const SKIN = "#eec39b", SKIN_D = "#d8a87e", HAIR = "#2a1a12", HAIR_L = "#4a2f20";
-const TOP = "#ff6f61", TOP_D = "#d94b3f", JEANS = "#3a4a6b", JEANS_D = "#2a3550";
-const SHOE = "#f7f9ff", ACCENT = "#6ef0ff";
+const SKIN = "#eec39b", SKIN_D = "#d8a87e";
+let HAIR = "#2a1a12", HAIR_L = "#4a2f20";
+let TOP = "#ff6f61", TOP_D = "#d94b3f", JEANS = "#3a4a6b", JEANS_D = "#2a3550";
+let SHOE = "#f7f9ff", ACCENT = "#6ef0ff";
 
 function drawGirl() {
   const ground = proj(S.x, 0, CFG.playerZ);
@@ -1620,6 +1675,8 @@ function sfx(kind, p) {
   else if (kind === "slide") tone(300, 0.18, "sawtooth", 0.05, 140);
   else if (kind === "move") tone(520, 0.05, "sine", 0.035, 620);
   else if (kind === "hit") { tone(180, 0.28, "square", 0.1, 70); tone(90, 0.3, "sine", 0.08, 50); }
+  else if (kind === "buy") { tone(660, 0.1, "triangle", 0.08, 990); setTimeout(() => tone(990, 0.18, "triangle", 0.07, 1320), 100); }
+  else if (kind === "nope") { tone(220, 0.14, "square", 0.05, 160); }
   else if (kind === "district") {
     tone(392, 0.12, "triangle", 0.06, 523);
     setTimeout(() => tone(523, 0.12, "triangle", 0.06, 659), 110);
@@ -1753,13 +1810,31 @@ function singPhrase(dest) {
     o.start(bt); o.stop(bt + 0.42);
   }
 }
+/* موسيقى الخلفية: لحن متكوّن بدرامز وبيس، بيلف على نفسه */
+const bgMusic = mkAudio("music.mp3");
+bgMusic.loop = true;
+bgMusic.volume = 0.4;
+function startMusic() {
+  if (!soundOn) return;
+  try {
+    bgMusic.currentTime = 0;
+    bgMusic.volume = 0.4;
+    const pr = bgMusic.play();
+    if (pr && pr.catch) pr.catch(() => { });
+  } catch (e) { }
+}
+function stopMusic() {
+  try { bgMusic.pause(); } catch (e) { }
+}
 function startSong() {
+  // غنية الاسم بقت ستينج قصير في الأول، والموسيقى هي اللي شغالة تحتها
   stopSong();
   if (!soundOn) return;
   singPhrase();
-  songTimer = setInterval(singPhrase, 15000);
+  startMusic();
 }
 function stopSong() {
+  stopMusic();
   if (songTimer) { clearInterval(songTimer); songTimer = null; }
 }
 
@@ -1834,6 +1909,176 @@ function updateHud(force) {
   updatePw();
 }
 
+/* ===== المتجر: شخصية تانية وهدوم، بالعملات اللي بتجمعها ===== */
+const FITS = {
+  rose:     { name: "وردي",  top: "#ff6f61", topD: "#d94b3f", jeans: "#3a4a6b", jeansD: "#2a3550", shoe: "#f7f9ff", accent: "#6ef0ff", hair: "#2a1a12", hairL: "#4a2f20" },
+  neon:     { name: "نيون",  top: "#3dffd0", topD: "#12b394", jeans: "#2a2140", jeansD: "#1d1730", shoe: "#eafcff", accent: "#ff4fd8", hair: "#3a1030", hairL: "#5e1c4a" },
+  gold:     { name: "ذهبي",  top: "#ffd166", topD: "#d9a026", jeans: "#4a3a20", jeansD: "#332814", shoe: "#fff6dc", accent: "#ff8a3d", hair: "#241608", hairL: "#3f2a12" },
+  sky:      { name: "لبني",  top: "#7fc4ff", topD: "#4a92cf", jeans: "#2f3f5e", jeansD: "#222e46", shoe: "#f7f9ff", accent: "#ffe066", hair: "#1c1208", hairL: "#33200f" },
+  peach:    { name: "مشمشي", top: "#ff9f68", topD: "#d9763f", jeans: "#3d4a6b", jeansD: "#2a3550", shoe: "#fff3e6", accent: "#8f7bff", hair: "#3a1a10", hairL: "#552718" },
+  night:    { name: "ليلي",  top: "#7d88ff", topD: "#4a53cf", jeans: "#1d2436", jeansD: "#141a29", shoe: "#dfe8ff", accent: "#7dffc4", hair: "#140f22", hairL: "#241a3a" }
+};
+const CHARS = {
+  shaimaa: { label: "شيماء", cost: 0, fits: ["rose", "neon", "gold"] },
+  shahd:   { label: "شهد",   cost: 400, fits: ["sky", "peach", "night"] }
+};
+const FIT_COST = { 0: 0, 1: 120, 2: 250 };
+let BANK = 0;
+const OWNED = { shaimaa: true, shahd: false };
+const FITPICK = { shaimaa: "rose", shahd: "sky" };
+
+function loadBank() {
+  try {
+    BANK = parseInt(localStorage.getItem("shaimaa.bank") || "0", 10) || 0;
+    const o = JSON.parse(localStorage.getItem("shaimaa.owned") || "{}");
+    for (const k in o) if (o[k]) OWNED[k] = true;
+    for (const c in CHARS) {
+      const f = localStorage.getItem("shaimaa.fit." + c);
+      if (f && FITS[f]) FITPICK[c] = f;
+    }
+  } catch (e) { }
+}
+function saveBank() {
+  try {
+    localStorage.setItem("shaimaa.bank", String(BANK));
+    localStorage.setItem("shaimaa.owned", JSON.stringify(OWNED));
+  } catch (e) { }
+}
+function saveFits() {
+  try { for (const c in FITPICK) localStorage.setItem("shaimaa.fit." + c, FITPICK[c]); } catch (e) { }
+}
+function addBank(n) { BANK += n; saveBank(); paintBank(); }
+function paintBank() {
+  const a = document.getElementById("bankStart"), b = document.getElementById("bankNum");
+  if (a) a.textContent = arNum(BANK);
+  if (b) b.textContent = arNum(BANK);
+}
+function applyOutfit() {
+  const f = FITS[FITPICK[PICK]] || FITS.rose;
+  TOP = f.top; TOP_D = f.topD; JEANS = f.jeans; JEANS_D = f.jeansD;
+  SHOE = f.shoe; ACCENT = f.accent; HAIR = f.hair; HAIR_L = f.hairL;
+}
+function shopMsg(t, bad) {
+  const el = document.getElementById("shopMsg");
+  if (!el) return;
+  el.textContent = t || "";
+  el.className = bad ? "err" : "";
+}
+function renderShop() {
+  paintBank();
+  const cr = document.getElementById("charRow");
+  if (!cr) return;
+  cr.innerHTML = "";
+  for (const id in CHARS) {
+    const c = CHARS[id];
+    const b = document.createElement("button");
+    b.className = "item" + (PICK === id ? " on" : "") + (!OWNED[id] && BANK < c.cost ? " poor" : "");
+    const sw = FITS[c.fits[0]];
+    b.innerHTML = '<div class="sw" style="background:linear-gradient(135deg,' + sw.top + ',' + sw.jeans + ')"></div>' +
+      c.label + (OWNED[id] ? '<small>' + (PICK === id ? "مختارة" : "اختاريها") + '</small>'
+        : '<span class="price">🔒 ' + arNum(c.cost) + '</span>');
+    b.addEventListener("click", () => pickChar(id));
+    cr.appendChild(b);
+  }
+  const fr = document.getElementById("fitRow");
+  fr.innerHTML = "";
+  CHARS[PICK].fits.forEach((fid, i) => {
+    const f = FITS[fid];
+    const key = "fit:" + fid;
+    const owned = i === 0 || OWNED[key];
+    const cost = FIT_COST[i];
+    const b = document.createElement("button");
+    b.className = "item" + (FITPICK[PICK] === fid ? " on" : "") + (!owned && BANK < cost ? " poor" : "");
+    b.innerHTML = '<div class="sw" style="background:linear-gradient(135deg,' + f.top + ' 60%,' + f.accent + ')"></div>' +
+      f.name + (owned ? '<small>' + (FITPICK[PICK] === fid ? "مختارة" : "ألبسيها") + '</small>'
+        : '<span class="price">🔒 ' + arNum(cost) + '</span>');
+    b.addEventListener("click", () => pickFit(fid, i));
+    fr.appendChild(b);
+  });
+}
+function pickChar(id) {
+  if (!CHARS[id]) return;
+  if (!OWNED[id]) {
+    const c = CHARS[id];
+    if (BANK < c.cost) { shopMsg("محتاجة " + arNum(c.cost - BANK) + " عملة كمان عشان تفتحي " + c.label, true); sfx("nope"); return; }
+    BANK -= c.cost; OWNED[id] = true; saveBank(); sfx("buy");
+    shopMsg("اتفتحت " + c.label + "!", false);
+  }
+  applyName(id, true);
+  renderShop();
+}
+function pickFit(fid, i) {
+  const key = "fit:" + fid;
+  const cost = FIT_COST[i];
+  if (i > 0 && !OWNED[key]) {
+    if (BANK < cost) { shopMsg("محتاجة " + arNum(cost - BANK) + " عملة كمان", true); sfx("nope"); return; }
+    BANK -= cost; OWNED[key] = true; saveBank(); sfx("buy");
+  }
+  FITPICK[PICK] = fid;
+  saveFits();
+  applyOutfit();
+  renderShop();
+  shopMsg("", false);
+}
+
+/* ===== مهام يومية ===== */
+const MISSIONS = [
+  { id: "dist", label: "اجري ١٠٠٠ متر", target: 1000, reward: 120, unit: "م" },
+  { id: "coins", label: "اجمعي ٢٠٠ عملة", target: 200, reward: 100, unit: "" },
+  { id: "pows", label: "استخدمي ٣ باور-أبس", target: 3, reward: 150, unit: "" }
+];
+let MIS = { date: "", dist: 0, coins: 0, pows: 0, claimed: {} };
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+function loadMissions() {
+  MIS = null;
+  try {
+    const raw = JSON.parse(localStorage.getItem("shaimaa.missions") || "null");
+    if (raw && raw.date === todayKey()) MIS = raw;
+  } catch (e) { }
+  if (!MIS) MIS = { date: todayKey(), dist: 0, coins: 0, pows: 0, claimed: {} };
+  if (!MIS.claimed) MIS.claimed = {};
+}
+function saveMissions() {
+  try { localStorage.setItem("shaimaa.missions", JSON.stringify(MIS)); } catch (e) { }
+}
+function misValue(id) { return id === "dist" ? MIS.dist : id === "coins" ? MIS.coins : MIS.pows; }
+function misClaimable() {
+  return MISSIONS.some(m => misValue(m.id) >= m.target && !MIS.claimed[m.id]);
+}
+function renderMissions() {
+  const list = document.getElementById("misList");
+  if (!list) return;
+  list.innerHTML = "";
+  for (const m of MISSIONS) {
+    const v = Math.min(misValue(m.id), m.target);
+    const done = misValue(m.id) >= m.target;
+    const got = !!MIS.claimed[m.id];
+    const row = document.createElement("div");
+    row.className = "mis";
+    const pct = clamp(v / m.target, 0, 1);
+    row.innerHTML =
+      '<div class="misTop"><span>' + m.label + '</span><b>' + arNum(Math.floor(v)) + " / " + arNum(m.target) + '</b></div>' +
+      '<div class="misBar"><s style="transform:scaleX(' + pct.toFixed(3) + ')"></s></div>';
+    const b = document.createElement("button");
+    b.className = "misBtn " + (got ? "locked" : done ? "done" : "locked");
+    b.textContent = got ? "اتلمت ✓" : done ? "استلمي " + arNum(m.reward) + " 🪙" : "ناقصة " + arNum(Math.max(0, m.target - Math.floor(misValue(m.id))));
+    if (done && !got) b.addEventListener("click", () => {
+      MIS.claimed[m.id] = true;
+      saveMissions();
+      addBank(m.reward);
+      sfx("buy");
+      renderMissions();
+    });
+    row.appendChild(b);
+    list.appendChild(row);
+  }
+  const btn = document.getElementById("misBtn");
+  if (btn) btn.textContent = "🎯 المهام" + (misClaimable() ? " •" : "");
+}
+
 let best = 0;
 function bestKey() { return "shaimaa.best." + PICK; }
 function loadBest() {
@@ -1843,20 +2088,42 @@ function loadBest() {
 }
 function applyName(name, persist) {
   PICK = NAMES[name] ? name : "shaimaa";
+  if (PICK !== "shaimaa" && !OWNED[PICK]) PICK = "shaimaa";
+  applyOutfit();
   document.getElementById("titleName").textContent = NAMES[PICK].label;
   for (const c of document.querySelectorAll("#nameChips .chip")) {
     c.classList.toggle("on", c.dataset.name === PICK);
   }
   loadClips();
   loadBest();
+  paintBank();
   if (persist) { try { localStorage.setItem("shaimaa.name", PICK); } catch (e) { } }
 }
+loadBank();
 let savedName = "shaimaa";
 try { savedName = localStorage.getItem("shaimaa.name") || "shaimaa"; } catch (e) { }
 applyName(savedName, false);
 for (const c of document.querySelectorAll("#nameChips .chip")) {
-  c.addEventListener("click", () => applyName(c.dataset.name, true));
+  c.addEventListener("click", () => { if (c.dataset.name !== PICK) pickChar(c.dataset.name); });
 }
+const shopScreen = document.getElementById("shopScreen");
+const misScreen = document.getElementById("misScreen");
+loadMissions();
+renderMissions();
+document.getElementById("misBtn").addEventListener("click", () => {
+  renderMissions();
+  misScreen.classList.remove("hide");
+});
+document.getElementById("misClose").addEventListener("click", () => misScreen.classList.add("hide"));
+document.getElementById("shopBtn").addEventListener("click", () => {
+  renderShop();
+  shopMsg("", false);
+  shopScreen.classList.remove("hide");
+});
+document.getElementById("shopClose").addEventListener("click", () => {
+  shopScreen.classList.add("hide");
+  applyName(PICK, true);
+});
 
 function startGame() {
   ac();
@@ -1884,6 +2151,12 @@ function startGame() {
 function gameOver() {
   S.mode = "over";
   const sc = Math.floor(S.score);
+  addBank(S.coins);
+  MIS.dist += Math.floor(S.camZ);
+  MIS.coins += S.coins;
+  MIS.pows += (S.powCount || 0);
+  saveMissions();
+  renderMissions();
   if (sc > best) { best = sc; try { localStorage.setItem(bestKey(), String(best)); } catch (e) { } }
   document.getElementById("finalScore").textContent = arNum(sc);
   document.getElementById("finalCoins").textContent = arNum(S.coins);
@@ -1915,6 +2188,9 @@ document.getElementById("homeBtn").addEventListener("click", () => {
   startScreen.classList.remove("hide");
   S.mode = "menu";
   resetWorld();
+  loadMissions();
+  renderMissions();
+  paintBank();
 });
 
 /* =========================================================================
@@ -1969,7 +2245,11 @@ function frame(now) {
    ========================================================================= */
 resetWorld();
 makeGrads();
-document.addEventListener("visibilitychange", () => { S.lastTime = 0; });
+document.addEventListener("visibilitychange", () => {
+  S.lastTime = 0;
+  if (document.hidden) stopMusic();
+  else if (S.mode === "play" && soundOn) startMusic();
+});
 window.addEventListener("resize", makeGrads);
 
 if (params.has("songtest")) {
@@ -1996,6 +2276,61 @@ if (params.has("songtest")) {
       document.body.appendChild(d);
     }
   })();
+}
+
+if (params.has("musictest")) {
+  startGame();
+  setTimeout(() => {
+    const d = document.createElement("div");
+    d.id = "musicout";
+    d.textContent = "MUSIC " + JSON.stringify({
+      src: bgMusic.getAttribute("src"), dur: bgMusic.duration, ready: bgMusic.readyState,
+      paused: bgMusic.paused, vol: bgMusic.volume, loop: bgMusic.loop, err: bgMusic.error ? bgMusic.error.code : null
+    });
+    document.body.appendChild(d);
+  }, 1500);
+}
+
+if (params.has("mistest")) {
+  loadMissions();
+  MIS.dist = 1200; MIS.coins = 210; MIS.pows = 3;
+  saveMissions();
+  renderMissions();
+  const before = BANK;
+  const btns = [].slice.call(document.querySelectorAll("#misList .misBtn.done"));
+  btns.forEach(b => b.click());
+  const d = document.createElement("div");
+  d.id = "mistestout";
+  d.textContent = "MISTEST " + JSON.stringify({ rows: document.querySelectorAll("#misList .mis").length,
+    claimed: MIS.claimed, bankBefore: before, bankAfter: BANK });
+  document.body.appendChild(d);
+}
+
+if (params.has("shoptest")) {
+  BANK = 500;
+  const log = {};
+  pickChar("shahd");
+  log.char = { bank: BANK, owned: OWNED.shahd, pick: PICK, top: TOP, jeans: JEANS };
+  BANK = 500;
+  pickFit("peach", 1);
+  log.fit = { bank: BANK, owned: OWNED["fit:peach"], fit: FITPICK.shahd, top: TOP, accent: ACCENT };
+  BANK = 100;
+  pickFit("night", 2);
+  log.poor = { bank: BANK, owned: OWNED["fit:night"], msg: document.getElementById("shopMsg").textContent };
+  const d = document.createElement("div");
+  d.id = "shoptestout";
+  d.textContent = "SHOPTEST " + JSON.stringify(log);
+  document.body.appendChild(d);
+}
+
+if (params.has("shop")) {
+  BANK = parseInt(params.get("coins") || "500", 10) || 500;
+  saveBank();
+  paintBank();
+  renderShop();
+  shopScreen.classList.remove("hide");
+  startScreen.style.display = "none";
+  S.mode = "menu";
 }
 
 if (params.has("district")) {
