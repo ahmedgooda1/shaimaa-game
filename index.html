@@ -30,19 +30,22 @@
   #hearts i{font-style:normal;transition:transform .18s,opacity .18s}
   #hearts i.gone{opacity:.22;transform:scale(.8)}
   #hudMid{display:flex;flex-direction:column;align-items:center;gap:6px}
-  #sndBtn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+  #sndBtn{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
     width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(10,16,36,.55);
     color:#fff;font-size:19px;line-height:1;display:none;align-items:center;justify-content:center;z-index:12;
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #sndBtn.on{display:flex}
-  #pauseBtn,#mixBtn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);
+  #pauseBtn,#mixBtn{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);
     width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(10,16,36,.55);
     color:#fff;font-size:18px;line-height:1;display:none;align-items:center;justify-content:center;z-index:12;
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #mixBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 122px)}
   #pauseBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 70px);font-size:17px}
   #pauseBtn.on,#mixBtn.on{display:flex}
-  #volPanel{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);
+  #volPanel{pointer-events:auto;touch-action:manipulation;
+    position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);
     width:206px;background:rgba(10,16,36,.86);border:1px solid rgba(255,255,255,.16);border-radius:14px;
     padding:10px 12px 6px;display:none;z-index:14;color:#fff;font-size:13px;
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -2578,20 +2581,23 @@ function setPaused(v) {
   if (S.paused) stopMusic();
   else if (S.mode === "play" && soundOn) { try { bgMusic.play().catch(() => { }); } catch (e) { } }
 }
-pauseBtn.addEventListener("click", e => {
-  e.stopPropagation();
-  if (S.mode !== "play") return;
-  setPaused(!S.paused);
-});
-mixBtn.addEventListener("click", e => {
-  e.stopPropagation();
-  volPanel.classList.toggle("on");
-  paintVols();
-});
-document.getElementById("vpClose").addEventListener("click", e => {
-  e.stopPropagation();
-  volPanel.classList.remove("on");
-});
+function swallow(el, fn) {
+  let last = 0;
+  const go = e => {
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+    const now = Date.now();
+    if (now - last < 350) return;   // من غير ما اللمسة الواحدة تتنفذ مرتين
+    last = now;
+    fn(e);
+  };
+  el.addEventListener("pointerdown", go);
+  el.addEventListener("touchstart", go, { passive: false });
+  el.addEventListener("click", e => e.stopPropagation());
+}
+swallow(pauseBtn, () => { if (S.mode === "play") setPaused(!S.paused); });
+swallow(mixBtn, () => { volPanel.classList.toggle("on"); paintVols(); });
+swallow(document.getElementById("vpClose"), () => volPanel.classList.remove("on"));
 volMusic.addEventListener("input", e => {
   e.stopPropagation();
   MUSIC_VOL = volMusic.value / 100;
@@ -2610,14 +2616,14 @@ paintVols();
 const sndBtn = document.getElementById("sndBtn");
 try { if (localStorage.getItem("shaimaa.sound") === "0") soundOn = false; } catch (e) { }
 sndBtn.textContent = soundOn ? "🔊" : "🔇";
-sndBtn.addEventListener("click", e => {
-  e.stopPropagation();
+function toggleSound() {
   soundOn = !soundOn;
   sndBtn.textContent = soundOn ? "🔊" : "🔇";
   try { localStorage.setItem("shaimaa.sound", soundOn ? "1" : "0"); } catch (e) { }
   if (!soundOn) { stopSong(); if ("speechSynthesis" in window) speechSynthesis.cancel(); }
   else startSong();
-});
+}
+swallow(sndBtn, toggleSound);
 document.getElementById("playBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);
 document.getElementById("homeBtn").addEventListener("click", () => {
