@@ -1250,6 +1250,9 @@ function drawCrossing(it) {
   const nL = W * 0.5 - HW * (focal / z), nR = W * 0.5 + HW * (focal / z);
   const fL = W * 0.5 - HW * (focal / (z + D)), fR = W * 0.5 + HW * (focal / (z + D));
   const yn = yAt(z), yf = yAt(z + D);
+  // 0 = لسه بعيدة (القطر بيعدي) .. 1 = وصلناها (الحواجز مرفوعة)
+  const t = clamp((80 - z) / 56, 0, 1);
+  const closed = t < 0.9;
   // فرشة السكة
   ctx.fillStyle = "#22262d";
   ctx.beginPath(); ctx.moveTo(fL, yf); ctx.lineTo(fR, yf); ctx.lineTo(nR, yn); ctx.lineTo(nL, yn); ctx.closePath(); ctx.fill();
@@ -1311,9 +1314,6 @@ function drawCrossing(it) {
     ctx.fillStyle = "#fff6c8";
     ctx.beginPath(); ctx.arc(hx, yTop + (yBot - yTop) * 0.45, Math.max(1.6, 0.1 * s), 0, 6.3); ctx.fill();
   }
-  // حواجز المزلقان — مقفولة وهي بعيدة، ومفتوحة قبل ما توصل
-  const t = clamp((80 - z) / 56, 0, 1);
-  const closed = t < 0.9;
   for (const side of [-1, 1]) {
     const px = W * 0.5 + side * HW * 1.05 * (focal / z);
     const barY = closed ? 1.0 : 2.7;          // ارتفاع العمود: نازل ولا مرفوع
