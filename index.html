@@ -56,6 +56,8 @@
     transition:opacity .35s,transform .35s;text-shadow:0 0 16px rgba(110,240,255,.65);
     -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
   #distToast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  /* المتجر والمهام فوق شاشة البداية */
+  #shopScreen,#misScreen{z-index:14}
   /* ---------- screens ---------- */
   .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     padding:calc(env(safe-area-inset-top,0px) + 18px) 20px calc(env(safe-area-inset-bottom,0px) + 18px);
@@ -236,8 +238,7 @@ const CFG = {
   farZ: 80,
 
   /* باور-أبس */
-  hoverY: 1.85,                 // ارتفاع الحوامة
-  pwDur: { magnet: 8, hover: 5.5, shield: 12 },
+  pwDur: { magnet: 8, shield: 12 },
   pickFirst: 70,                // أول باور-أب بعد كام متر
   pickGapMin: 85, pickGapMax: 135
 };
@@ -284,7 +285,7 @@ const S = {
   best: 0, obstacles: [], coinsArr: [], scenery: [], fx: [],
   nextSpawnZ: 60, nextSceneZ: 20, lastTime: 0, shake: 0,
   combo: 0, comboT: 0,
-  magnet: 0, hover: 0, shield: 0, pickups: [], nextPickZ: 90,
+  magnet: 0, shield: 0, pickups: [], nextPickZ: 90,
   district: 0, distEnd: 520, distFlash: 0
 };
 
@@ -529,7 +530,7 @@ function resetWorld() {
   S.speed = CFG.speedStart; S.t = 0;
   S.score = 0; S.coins = 0; S.hearts = CFG.hearts; S.invuln = 0;
   S.combo = 0; S.comboT = 0; S.shake = 0; S.hitFlash = 0;
-  S.magnet = 0; S.hover = 0; S.shield = 0; S.powCount = 0;
+  S.magnet = 0; S.shield = 0; S.powCount = 0;
   S.pickups.length = 0;
   S.nextPickZ = CFG.pickFirst;
   S.district = 0; S.distFlash = 0;
@@ -665,7 +666,7 @@ function spawnPickup(kind) {
   const opts = [0, 1, 2].filter(l => !busy.has(l));
   const lane = opts.length ? pick(opts) : 1;
   S.pickups.push({
-    kind: kind || pick(["magnet", "hover", "shield"]),
+    kind: kind || pick(["magnet", "shield"]),
     lane: lane, z: z, spin: Math.random() * 6.3, got: false
   });
 }
@@ -673,8 +674,8 @@ function spawnPickup(kind) {
 function grantPower(kind) {
   const pz = CFG.playerZ;
   if (kind === "magnet") S.magnet = CFG.pwDur.magnet;
-  else if (kind === "hover") { S.hover = CFG.pwDur.hover; S.sliding = 0; S.vy = 0; S.onGround = false; }
-  else S.shield = CFG.pwDur.shield;
+  else if (kind === "shield") S.shield = CFG.pwDur.shield;
+  else return;
   S.score += 25;
   S.powCount = (S.powCount || 0) + 1;
   sfx("pw_" + kind);
@@ -715,13 +716,7 @@ function update(dt) {
   S.x = lerp(S.x, S.targetX, 1 - Math.pow(0.0001, dt));
   S.tilt = lerp(S.tilt, clamp((S.targetX - S.x) * 2.6, -0.5, 0.5), 1 - Math.pow(0.002, dt));
 
-  if (S.hover > 0) {
-    S.hover -= dt;
-    S.sliding = 0;
-    S.y = lerp(S.y, CFG.hoverY, 1 - Math.pow(0.0006, dt));
-    S.vy = 0; S.onGround = false;
-    if (S.hover <= 0) { S.vy = 0; }
-  } else if (!S.onGround || S.vy > 0) {
+  if (!S.onGround || S.vy > 0) {
     S.y += S.vy * dt;
     S.vy -= CFG.gravity * dt;
     if (S.y <= 0) { S.y = 0; S.vy = 0; S.onGround = true; S.landT = 0.12; }
@@ -822,10 +817,10 @@ function collide(dt) {
     const hitW = o.w * 0.44 + 0.3;
     if (Math.abs(p.x - laneX(o.lane)) > hitW) continue;
 
-    let safe = S.hover > 0;
-    if (!safe && o.type === "low") safe = p.y > o.h * 0.82;
-    else if (!safe && o.type === "high") safe = p.sliding || p.y + p.h < o.y + 0.12;
-    else if (!safe) safe = p.y > o.h * 0.92;
+    let safe = false;
+    if (o.type === "low") safe = p.y > o.h * 0.82;
+    else if (o.type === "high") safe = p.sliding || p.y + p.h < o.y + 0.12;
+    else safe = p.y > o.h * 0.92;
 
     if (!safe) {
       o.hit = true;
@@ -1335,7 +1330,7 @@ function drawPickup(pk) {
   const p = proj(laneX(pk.lane), 1.02 + bob, pk.z);
   const R = 0.4 * p.s;
   const fade = clamp((pk.z - 1.2) / 2.5, 0, 1);
-  const col = pk.kind === "magnet" ? "#ff8fd0" : pk.kind === "hover" ? "#7dffc4" : "#8fc4ff";
+  const col = pk.kind === "magnet" ? "#ff8fd0" : "#8fc4ff";
   const gs = R * 4.4;
   ctx.globalAlpha = fade * 0.55;
   ctx.drawImage(glowSprite, p.x - gs / 2, p.y - gs / 2, gs, gs);
@@ -1359,19 +1354,6 @@ function drawPickup(pk) {
     ctx.fillStyle = "#fff";
     ctx.fillRect(p.x - R * 0.55, p.y - R * 0.6, R * 0.26, R * 0.18);
     ctx.fillRect(p.x + R * 0.29, p.y - R * 0.6, R * 0.26, R * 0.18);
-  } else if (pk.kind === "hover") {
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(-0.16);
-    rr(ctx, -R * 0.64, -R * 0.16, R * 1.28, R * 0.3, R * 0.15); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.8)";
-    rr(ctx, -R * 0.5, -R * 0.06, R * 1.0, R * 0.08, R * 0.04); ctx.fill();
-    ctx.restore();
-    ctx.strokeStyle = col;
-    ctx.beginPath();
-    ctx.moveTo(p.x - R * 0.3, p.y + R * 0.3); ctx.lineTo(p.x - R * 0.24, p.y + R * 0.5);
-    ctx.moveTo(p.x + R * 0.3, p.y + R * 0.3); ctx.lineTo(p.x + R * 0.24, p.y + R * 0.5);
-    ctx.stroke();
   } else {
     ctx.beginPath();
     ctx.moveTo(p.x, p.y - R * 0.62);
@@ -1403,19 +1385,6 @@ function drawAuras() {
       const rr2 = (0.55 + i * 0.26) * U * (0.9 + Math.sin(S.t * 3 + i) * 0.08);
       ctx.beginPath(); ctx.ellipse(p.x, p.y - 0.7 * U, rr2, rr2 * 0.42, 0, 0, 6.3); ctx.stroke();
     }
-    ctx.restore();
-  }
-  if (S.hover > 0) {
-    ctx.save();
-    const by = p.y - 0.02 * U;
-    const gs = 0.9 * U;
-    ctx.globalAlpha = 0.45 + Math.sin(S.t * 24) * 0.18;
-    ctx.drawImage(glowSprite, p.x - gs / 2, by - gs / 2 + 0.08 * U, gs, gs);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = "#101c34";
-    rr(ctx, p.x - 0.34 * U, by - 0.03 * U, 0.68 * U, 0.1 * U, 0.05 * U); ctx.fill();
-    ctx.fillStyle = "#7dffc4";
-    rr(ctx, p.x - 0.29 * U, by + 0.01 * U, 0.58 * U, 0.035 * U, 0.02 * U); ctx.fill();
     ctx.restore();
   }
   if (S.shield > 0) {
@@ -1686,7 +1655,6 @@ function sfx(kind, p) {
     setTimeout(() => tone(659, 0.2, "triangle", 0.06, 784), 220);
   }
   else if (kind === "pw_magnet") { tone(520, 0.10, "triangle", 0.09, 1040); setTimeout(() => tone(1040, 0.12, "triangle", 0.07, 1560), 90); }
-  else if (kind === "pw_hover") { tone(300, 0.10, "sawtooth", 0.07, 900); setTimeout(() => tone(900, 0.16, "sine", 0.08, 1300), 80); }
   else if (kind === "pw_shield") { tone(660, 0.12, "sine", 0.08, 880); setTimeout(() => tone(880, 0.14, "sine", 0.07, 1180), 100); }
   else if (kind === "shield_break") { tone(720, 0.22, "square", 0.07, 220); tone(360, 0.26, "sine", 0.07, 160); }
   else if (kind === "start") { tone(520, 0.12, "triangle", 0.08, 780); setTimeout(() => tone(780, 0.16, "triangle", 0.08, 1040), 110); }
@@ -1870,7 +1838,6 @@ const hud = document.getElementById("hud");
 const pwRow = document.getElementById("pwRow");
 const PW = {
   magnet: { max: CFG.pwDur.magnet, icon: "🧲", color: "#ff8fd0" },
-  hover: { max: CFG.pwDur.hover, icon: "🛹", color: "#7dffc4" },
   shield: { max: CFG.pwDur.shield, icon: "🛡️", color: "#8fc4ff" }
 };
 for (const k in PW) {
@@ -1923,11 +1890,11 @@ const FITS = {
 };
 const CHARS = {
   shaimaa: { label: "شيماء", cost: 0, fits: ["rose", "neon", "gold"] },
-  shahd:   { label: "شهد",   cost: 400, fits: ["sky", "peach", "night"] }
+  shahd:   { label: "شهد",   cost: 0, fits: ["sky", "peach", "night"] }
 };
 const FIT_COST = { 0: 0, 1: 120, 2: 250 };
 let BANK = 0;
-const OWNED = { shaimaa: true, shahd: false };
+const OWNED = { shaimaa: true, shahd: true };
 const FITPICK = { shaimaa: "rose", shahd: "sky" };
 
 function loadBank() {
@@ -1975,11 +1942,10 @@ function renderShop() {
   for (const id in CHARS) {
     const c = CHARS[id];
     const b = document.createElement("button");
-    b.className = "item" + (PICK === id ? " on" : "") + (!OWNED[id] && BANK < c.cost ? " poor" : "");
+    b.className = "item" + (PICK === id ? " on" : "");
     const sw = FITS[c.fits[0]];
     b.innerHTML = '<div class="sw" style="background:linear-gradient(135deg,' + sw.top + ',' + sw.jeans + ')"></div>' +
-      c.label + (OWNED[id] ? '<small>' + (PICK === id ? "مختارة" : "اختاريها") + '</small>'
-        : '<span class="price">🔒 ' + arNum(c.cost) + ' عملة</span>');
+      c.label + '<small>' + (PICK === id ? "مختارة" : "اختاريها") + '</small>';
     b.addEventListener("click", () => pickChar(id));
     cr.appendChild(b);
   }
@@ -2001,12 +1967,7 @@ function renderShop() {
 }
 function pickChar(id) {
   if (!CHARS[id]) return;
-  if (!OWNED[id]) {
-    const c = CHARS[id];
-    if (BANK < c.cost) { shopMsg("محتاجة " + arNum(c.cost - BANK) + " عملة كمان عشان تفتحي " + c.label, true); sfx("nope"); return; }
-    BANK -= c.cost; OWNED[id] = true; saveBank(); sfx("buy");
-    shopMsg("اتفتحت " + c.label + "!", false);
-  }
+  // الشخصيتين مفتوحين من الأول — العملات للهدوم بس
   applyName(id, true);
   renderShop();
 }
@@ -2357,12 +2318,10 @@ if (params.has("sim")) {
   const mode = params.get("sim");
   startGame();
   if (mode === "magnet") S.magnet = 999;
-  if (mode === "hover") S.hover = 999;
   if (mode === "shield") S.shield = 999;
   const STEP = 1 / 60;
   for (let i = 0; i < 3600; i++) {
     if (mode === "none" || mode === "magnet") autopilot();
-    if (mode === "hover") { /* لا مساعد: الحوامة لوحدها */ }
     update(STEP);
   }
   const d = document.createElement("div");
@@ -2377,11 +2336,10 @@ if (params.has("sim")) {
 if (params.has("pwtest")) {
   startGame();
   startScreen.style.display = "none"; overScreen.style.display = "none";
-  grantPower("magnet"); grantPower("hover"); grantPower("shield");
-  S.magnet = 6; S.hover = 5; S.shield = 10;
+  grantPower("magnet"); grantPower("shield");
+  S.magnet = 6; S.shield = 10;
   S.pickups.push({ kind: "magnet", lane: 0, z: 15, spin: 0.4, got: false });
-  S.pickups.push({ kind: "hover", lane: 1, z: 24, spin: 1.6, got: false });
-  S.pickups.push({ kind: "shield", lane: 2, z: 33, spin: 3.1, got: false });
+  S.pickups.push({ kind: "shield", lane: 2, z: 26, spin: 1.6, got: false });
 }
 
 if (BENCH) {
