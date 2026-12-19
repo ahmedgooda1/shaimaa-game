@@ -35,6 +35,9 @@
     color:#fff;font-size:19px;line-height:1;display:none;align-items:center;justify-content:center;z-index:12;
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #sndBtn.on{display:flex}
+  .coinIco{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:-2px;
+    background:radial-gradient(circle at 35% 30%,#fff6c8,#ffd85c 45%,#f0a419 80%,#b86f06);
+    box-shadow:0 0 6px rgba(255,216,92,.5)}
   #combo{font-size:13px;font-weight:800;color:#6ef0ff;opacity:0;transition:opacity .2s}
   #combo.on{opacity:1}
   /* مؤقتات الباور-أبس */
@@ -129,7 +132,7 @@
 
 <div id="hud">
   <div class="pill"><span id="score">٠</span><small>نقطة</small></div>
-  <div id="hudMid"><div class="pill" style="padding:5px 10px;font-size:15px">🪙 <span id="coins">٠</span></div><div id="combo"></div></div>
+  <div id="hudMid"><div class="pill" style="padding:5px 10px;font-size:15px"><span class="coinIco"></span> <span id="coins">٠</span></div><div id="combo"></div></div>
   <div class="pill" id="hearts"><i>❤</i><i>❤</i><i>❤</i></div>
   <button id="sndBtn" aria-label="الصوت">🔊</button>
 </div>
@@ -148,7 +151,7 @@
 <div class="screen hide" id="shopScreen">
   <div class="card">
     <div class="over-title" style="font-size:26px">المتجر</div>
-    <div id="bankPill">🪙 <span id="bankNum">٠</span></div>
+    <div id="bankPill"><span class="coinIco"></span> <span id="bankNum">٠</span> عملة</div>
     <div class="shopTitle">الشخصية</div>
     <div class="shopRow" id="charRow"></div>
     <div class="shopTitle">الملابس</div>
@@ -176,7 +179,7 @@
       <button class="btn ghost" id="shopBtn" style="margin-top:0">🛍️ المتجر</button>
       <button class="btn ghost" id="misBtn" style="margin-top:0">🎯 المهام</button>
     </div>
-    <div class="best">أعلى نتيجة: <span id="bestStart">٠</span> · رصيدك: <span id="bankStart">٠</span> 🪙</div>
+    <div class="best">أعلى نتيجة: <span id="bestStart">٠</span> · رصيدك: <span id="bankStart">٠</span> عملة</div>
     <div class="tiny">٣ قلوب — والسرعة بتزيد كل شوية</div>
   </div>
 </div>
@@ -1976,7 +1979,7 @@ function renderShop() {
     const sw = FITS[c.fits[0]];
     b.innerHTML = '<div class="sw" style="background:linear-gradient(135deg,' + sw.top + ',' + sw.jeans + ')"></div>' +
       c.label + (OWNED[id] ? '<small>' + (PICK === id ? "مختارة" : "اختاريها") + '</small>'
-        : '<span class="price">🔒 ' + arNum(c.cost) + '</span>');
+        : '<span class="price">🔒 ' + arNum(c.cost) + ' عملة</span>');
     b.addEventListener("click", () => pickChar(id));
     cr.appendChild(b);
   }
@@ -1991,7 +1994,7 @@ function renderShop() {
     b.className = "item" + (FITPICK[PICK] === fid ? " on" : "") + (!owned && BANK < cost ? " poor" : "");
     b.innerHTML = '<div class="sw" style="background:linear-gradient(135deg,' + f.top + ' 60%,' + f.accent + ')"></div>' +
       f.name + (owned ? '<small>' + (FITPICK[PICK] === fid ? "مختارة" : "ألبسيها") + '</small>'
-        : '<span class="price">🔒 ' + arNum(cost) + '</span>');
+        : '<span class="price">🔒 ' + arNum(cost) + ' عملة</span>');
     b.addEventListener("click", () => pickFit(fid, i));
     fr.appendChild(b);
   });
@@ -2064,7 +2067,7 @@ function renderMissions() {
       '<div class="misBar"><s style="transform:scaleX(' + pct.toFixed(3) + ')"></s></div>';
     const b = document.createElement("button");
     b.className = "misBtn " + (got ? "locked" : done ? "done" : "locked");
-    b.textContent = got ? "اتلمت ✓" : done ? "استلمي " + arNum(m.reward) + " 🪙" : "ناقصة " + arNum(Math.max(0, m.target - Math.floor(misValue(m.id))));
+    b.textContent = got ? "اتلمت ✓" : done ? "استلمي " + arNum(m.reward) + " عملة" : "ناقصة " + arNum(Math.max(0, m.target - Math.floor(misValue(m.id))));
     if (done && !got) b.addEventListener("click", () => {
       MIS.claimed[m.id] = true;
       saveMissions();
