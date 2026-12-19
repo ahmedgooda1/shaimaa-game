@@ -912,7 +912,7 @@ function bump(o) {
     sfx("shield_break");
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * 6.283;
-      S.fx.push({ x: S.x + Math.cos(a) * 0.6, y: S.y + 0.8 + Math.sin(a) * 0.6, z: CFG.playerZ,
+      S.fx.push({ x: S.x + Math.cos(a) * 0.6, y: S.y + 0.8 + Math.sin(a) * 0.6, z: CFG.playerZ + 1.1,
         vy: Math.sin(a) * 2.2, vx: Math.cos(a) * 2.2, life: rnd(0.35, 0.7), kind: "star" });
     }
     updatePw();
@@ -926,7 +926,7 @@ function bump(o) {
   S.combo = 0; S.comboT = 0; updateCombo();
   sfx("hit");
   for (let i = 0; i < 12; i++) {
-    S.fx.push({ x: S.x, y: S.y + 0.7, z: CFG.playerZ, vy: rnd(0.5, 4), vx: rnd(-2, 2), life: rnd(0.3, 0.7), kind: "star" });
+    S.fx.push({ x: S.x, y: S.y + 0.7, z: CFG.playerZ + 1.1, vy: rnd(0.5, 4), vx: rnd(-2, 2), life: rnd(0.3, 0.7), kind: "star" });
   }
   paintHearts();
   if (S.hearts <= 0) gameOver();
@@ -1120,9 +1120,10 @@ function drawShopFront(it) {
   ctx.fillStyle = shade("#eef1f6", Math.min(1, dk + 0.12));
   ctx.fillRect(fx + fw * 0.02, gy, fw * 0.96, gh);
 
-  // اللافتة
+  // اللافتة — بتخف مع خروجها من الكادر بدل ما تقطع الاسم
   const sgnX = fx + fw * 0.05, sgnW = fw * 0.9;
   const sgnY = gy + gh * 0.03, sgnH = gh * 0.4;
+  const baseA = ctx.globalAlpha;
   if (dk < 0.75) { ctx.save(); ctx.shadowColor = sh.text; ctx.shadowBlur = Math.max(4, sgnH * 0.5); }
   ctx.fillStyle = sh.sign;
   rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.16)); ctx.fill();
@@ -1130,52 +1131,36 @@ function drawShopFront(it) {
   ctx.strokeStyle = sh.text;
   ctx.lineWidth = Math.max(1, sgnH * 0.055);
   rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.16)); ctx.stroke();
-  if (sgnW > 40) {
+  if (sgnW > 26) {
     ctx.save();
     ctx.beginPath(); ctx.rect(sgnX + sgnW * 0.02, sgnY, sgnW * 0.96, sgnH); ctx.clip();
     ctx.fillStyle = sh.text;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.direction = "rtl";
+    // الاسم بيتظبط على الجزء الظاهر من اللافتة، فمش بيتقطع على طرف الشاشة
+    const visL2 = Math.max(sgnX + sgnW * 0.02, 0);
+    const visR2 = Math.min(sgnX + sgnW * 0.98, W);
+    const span2 = Math.max(0, visR2 - visL2);
     let fs = sgnH * 0.74;
     ctx.font = "900 " + fs.toFixed(1) + "px 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif";
-    const tw = ctx.measureText(sh.name).width;
-    if (tw > sgnW * 0.9) {
-      fs = Math.max(6, fs * (sgnW * 0.9) / tw);
+    let tw2 = ctx.measureText(sh.name).width;
+    const fit = span2 * 0.92;
+    if (fit > 0 && tw2 > fit) {
+      fs = Math.max(5, fs * fit / tw2);
       ctx.font = "900 " + fs.toFixed(1) + "px 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif";
+      tw2 = ctx.measureText(sh.name).width;
     }
-    ctx.fillText(sh.name, sgnX + sgnW / 2, sgnY + sgnH * 0.54);
+    const nameA = clamp((span2 - 18) / 22, 0, 1);
+    if (nameA > 0.02 && tw2 > 0 && tw2 <= span2) {
+      const cx2 = clamp(sgnX + sgnW / 2, visL2 + tw2 / 2, visR2 - tw2 / 2);
+      ctx.globalAlpha = baseA * nameA;
+      ctx.fillText(sh.name, cx2, sgnY + sgnH * 0.54);
+    }
+    ctx.globalAlpha = baseA;
     ctx.restore();
   }
-
-  // مظلة مخططة
-  const awY = gy + gh * 0.36, awH = Math.max(1.5, gh * 0.11);
-  const stripes = Math.max(4, Math.round(fw / 12));
-  for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = shade(sh.awn[i % 2], Math.min(1, dk + 0.18));
-    ctx.fillRect(fx + fw * 0.04 + (i * fw * 0.92) / stripes, awY, (fw * 0.92) / stripes + 0.6, awH);
-  }
-  ctx.fillStyle = "rgba(0,0,0,.22)";
-  ctx.fillRect(fx + fw * 0.04, awY + awH, fw * 0.92, Math.max(1, awH * 0.18));
-
-  // الشباك
-  const wx = fx + fw * 0.07, wy = awY + awH + Math.max(1, gh * 0.03);
-  const ww = fw * 0.58, wh = gy + gh * 0.96 - wy;
-  if (wh > 2) {
-    const grd = ctx.createLinearGradient(0, wy, 0, wy + wh);
-    grd.addColorStop(0, sh.glass1);
-    grd.addColorStop(1, sh.glass2);
-    ctx.fillStyle = grd;
-    ctx.fillRect(wx, wy, ww, wh);
-    ctx.fillStyle = "rgba(0,0,0,.16)";
-    for (let i = 1; i < 3; i++) ctx.fillRect(wx, wy + (wh * i) / 3, ww, Math.max(1, wh * 0.035));
-    ctx.fillStyle = "rgba(255,255,255,.22)";
-    ctx.fillRect(wx, wy, Math.max(1, ww * 0.05), wh);
-  }
-
-  // الباب
-  const dx = fx + fw * 0.71, dw = fw * 0.2;
-  ctx.fillStyle = shade(sh.b, dk);
+lStyle = shade(sh.b, dk);
   ctx.fillRect(dx, wy, dw, gy + gh * 0.96 - wy);
   ctx.fillStyle = "rgba(255,255,255,.3)";
   ctx.fillRect(dx + dw * 0.16, wy + (gy + gh * 0.96 - wy) * 0.18, dw * 0.68, (gy + gh * 0.96 - wy) * 0.52);
@@ -1373,8 +1358,8 @@ function drawBox(cx, baseY, z, w, h, d, cFront, cTop, cSide, alpha) {
 
 function drawObstacle(o) {
   const z = o.z;
-  if (z < 0.8 || z > CFG.farZ) return;
-  const nearFade = z < 4.2 ? clamp((z - 1.2) / 3, 0, 1) : 1;
+  if (z < 5.0 || z > CFG.farZ) return;
+  const nearFade = z < 7.6 ? clamp((z - 5.0) / 2.6, 0, 1) : 1;
   if (nearFade < 1) ctx.globalAlpha = nearFade;
   const cx = laneX(o.lane);
 
@@ -1431,9 +1416,9 @@ function drawObstacle(o) {
     // لمبة
     const top = horizon + (CFG.camY - (o.y + o.h)) * s;
     const gs = 0.9 * s;
-    ctx.globalAlpha = 0.8;
+    ctx.globalAlpha = 0.8 * nearFade;
     ctx.drawImage(glowSprite, W * 0.5 + cx * s - gs / 2, top - gs / 2, gs, gs);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = nearFade;
   } else {
     // عربية واقفة — تلفّي حواليها
     const hue = o.hue || 210;
@@ -1460,8 +1445,9 @@ function drawObstacle(o) {
 }
 
 function drawCoin(c) {
-  if (c.z < 0.8 || c.z > CFG.farZ) return;
+  if (c.z < 4.6 || c.z > CFG.farZ) return;
   const p = proj(c.x, c.y, c.z);
+  if (c.z < 7.0) ctx.globalAlpha = clamp((c.z - 4.6) / 2.4, 0, 1);
   const base = 0.46 * p.s;
   const squash = 0.28 + 0.72 * Math.abs(Math.cos(c.spin));
   const w = base * squash, h = base;
@@ -1474,11 +1460,11 @@ function drawCoin(c) {
 }
 
 function drawPickup(pk) {
-  if (pk.z < 0.9 || pk.z > CFG.farZ) return;
+  if (pk.z < 4.8 || pk.z > CFG.farZ) return;
   const bob = Math.sin(pk.spin * 1.7) * 0.1;
   const p = proj(laneX(pk.lane), 1.02 + bob, pk.z);
   const R = 0.4 * p.s;
-  const fade = clamp((pk.z - 1.2) / 2.5, 0, 1);
+  const fade = clamp((pk.z - 4.8) / 2.2, 0, 1);
   const col = pk.kind === "magnet" ? "#ff8fd0" : "#8fc4ff";
   const gs = R * 4.4;
   ctx.globalAlpha = fade * 0.55;
@@ -1696,8 +1682,9 @@ function drawGirl() {
 
 function drawFx() {
   for (const f of S.fx) {
-    const p = proj(f.x, f.y, f.z);
-    const a = clamp(f.life * 2, 0, 1);
+    if (f.z < 3.2) continue;
+    const p = proj(f.x, f.y, Math.max(f.z, 5.4));
+    const a = clamp(f.life * 2, 0, 1) * clamp((f.z - 3.2) / 2.2, 0, 1);
     ctx.globalAlpha = a;
     if (f.kind === "spark") {
       ctx.fillStyle = "#ffe9a3";
@@ -1741,6 +1728,7 @@ function draw() {
   coinsFar.sort((a, b) => b.z - a.z);
   for (const c of coinsFar) drawCoin(c);
 
+  drawFx();
   if (S.mode !== "menu" || true) { drawGirl(); drawAuras(); }
 
   near.sort((a, b) => b.z - a.z);
@@ -1749,8 +1737,6 @@ function draw() {
   for (const pk of pickNear) drawPickup(pk);
   coinsNear.sort((a, b) => b.z - a.z);
   for (const c of coinsNear) drawCoin(c);
-
-  drawFx();
 
   // تعتيم ناعم في القريب عشان الأرض متبقاش مسطحة
   ctx.drawImage(fadeSprite, 0, H * 0.72, W, H * 0.28);
