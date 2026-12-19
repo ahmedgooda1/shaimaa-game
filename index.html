@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#1a2a4a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="شيماء">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>شيماء — لعبة جري</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -2662,6 +2667,13 @@ document.getElementById("homeBtn").addEventListener("click", () => {
 /* =========================================================================
    الحلقة
    ========================================================================= */
+// أوفلاين: تسجيل الـ service worker عشان اللعبة تفتح من غير نت وتتضاف على الشاشة الرئيسية
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+
 const params = new URLSearchParams(location.search);
 const DEMO = params.has("demo");
 const BENCH = params.has("bench");
