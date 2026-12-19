@@ -35,6 +35,27 @@
     color:#fff;font-size:19px;line-height:1;display:none;align-items:center;justify-content:center;z-index:12;
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #sndBtn.on{display:flex}
+  #pauseBtn,#mixBtn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);
+    width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(10,16,36,.55);
+    color:#fff;font-size:18px;line-height:1;display:none;align-items:center;justify-content:center;z-index:12;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #mixBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 122px)}
+  #pauseBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 70px);font-size:17px}
+  #pauseBtn.on,#mixBtn.on{display:flex}
+  #volPanel{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);
+    width:206px;background:rgba(10,16,36,.86);border:1px solid rgba(255,255,255,.16);border-radius:14px;
+    padding:10px 12px 6px;display:none;z-index:14;color:#fff;font-size:13px;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  #volPanel.on{display:block}
+  #volPanel .vpT{font-weight:800;font-size:13px;margin-bottom:6px;display:flex;justify-content:space-between}
+  #volPanel .vpT b{color:#6ef0ff}
+  #volPanel label{display:flex;justify-content:space-between;font-weight:700;margin:8px 0 3px}
+  #volPanel label span{opacity:.75;font-weight:700}
+  #volPanel input[type=range]{width:100%;height:24px;accent-color:#6ef0ff;margin:0}
+  #pausedTag{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:15;display:none;
+    font-size:22px;font-weight:900;color:#fff;background:rgba(10,16,36,.72);border:1px solid rgba(255,255,255,.2);
+    padding:12px 20px;border-radius:16px}
+  #pausedTag.on{display:block}
   .coinIco{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:-2px;
     background:radial-gradient(circle at 35% 30%,#fff6c8,#ffd85c 45%,#f0a419 80%,#b86f06);
     box-shadow:0 0 6px rgba(255,216,92,.5)}
@@ -140,7 +161,17 @@
   <div id="hudMid"><div class="pill" style="padding:5px 10px;font-size:15px"><span class="coinIco"></span> <span id="coins">٠</span></div></div>
   <div class="pill" id="hearts"><i>❤</i><i>❤</i><i>❤</i></div>
   <button id="sndBtn" aria-label="الصوت">🔊</button>
+  <button id="pauseBtn" aria-label="إيقاف مؤقت">⏸</button>
+  <button id="mixBtn" aria-label="مستوى الصوت">🎚</button>
 </div>
+<div id="volPanel">
+  <div class="vpT"><span>الصوت</span><b id="vpClose" style="cursor:pointer">✕</b></div>
+  <label for="volMusic">الأغنية <span id="volMusicV">40%</span></label>
+  <input id="volMusic" type="range" min="0" max="100" step="1" value="40">
+  <label for="volSfx">المؤثرات والكلام <span id="volSfxV">85%</span></label>
+  <input id="volSfx" type="range" min="0" max="100" step="1" value="85">
+</div>
+<div id="pausedTag">واقفة ⏸</div>
 <div id="pwRow"></div>
 <div id="distToast"></div>
 
@@ -1245,7 +1276,7 @@ function drawCrossing(it) {
   if (z > CFG.farZ || z < 5.2) return;
   const fade = clamp((z - 5.2) / 4, 0, 1);
   ctx.globalAlpha = fade;
-  const HW = 3.9, D = 3.2;
+  const HW = 3.9, D = 4.4;
   const yAt = zz => horizon + CFG.camY * (focal / zz);
   const nL = W * 0.5 - HW * (focal / z), nR = W * 0.5 + HW * (focal / z);
   const fL = W * 0.5 - HW * (focal / (z + D)), fR = W * 0.5 + HW * (focal / (z + D));
@@ -1254,7 +1285,7 @@ function drawCrossing(it) {
   const t = clamp((80 - z) / 56, 0, 1);
   const closed = t < 0.9;
   // فرشة السكة
-  ctx.fillStyle = "#22262d";
+  ctx.fillStyle = "#262b33";
   ctx.beginPath(); ctx.moveTo(fL, yf); ctx.lineTo(fR, yf); ctx.lineTo(nR, yn); ctx.lineTo(nL, yn); ctx.closePath(); ctx.fill();
   // عوارض
   ctx.fillStyle = "#54402c";
@@ -1296,7 +1327,7 @@ function drawCrossing(it) {
     const half = 9;
     const s = focal / z;
     const sx0 = W * 0.5 + (tx - half) * s, sx1 = W * 0.5 + (tx + half) * s;
-    const yTop = horizon + (CFG.camY - 3.1) * s, yBot = horizon + CFG.camY * s;
+    const yTop = horizon + (CFG.camY - 3.1) * s, yBot = horizon + CFG.camY * s + 0.05 * s;
     const body = ctx.createLinearGradient(0, yTop, 0, yBot);
     body.addColorStop(0, "#3f6f5a"); body.addColorStop(0.55, "#2c5343"); body.addColorStop(1, "#1d3a2f");
     ctx.fillStyle = body;
@@ -1305,6 +1336,18 @@ function drawCrossing(it) {
     const wW = Math.abs(sx1 - sx0) / 9;
     for (let i = 0; i < 8; i++) {
       ctx.fillRect(Math.min(sx0, sx1) + wW * (0.5 + i), yTop + (yBot - yTop) * 0.18, wW * 0.62, (yBot - yTop) * 0.26);
+    }
+    // عجل ومحاور وظل: القطر قاعد على القضبان مش طاير
+    const bx0 = Math.min(sx0, sx1), bw = Math.abs(sx1 - sx0);
+    const wh = Math.max(1.8, 0.3 * s), wr = Math.max(1.4, 0.19 * s);
+    ctx.fillStyle = "rgba(14,22,28,.42)";
+    ctx.fillRect(bx0 - 0.25 * s, yBot - 0.02 * s, bw + 0.5 * s, Math.max(1.5, 0.13 * s));
+    ctx.fillStyle = "#12191c";
+    ctx.fillRect(bx0 + 0.06 * s, yBot - wh, bw - 0.12 * s, wh);
+    ctx.fillStyle = "#0b0f11";
+    for (let i = 0; i < 7; i++) {
+      const wx = bx0 + bw * (0.08 + i * 0.14);
+      ctx.beginPath(); ctx.arc(wx, yBot - wh * 0.45, wr, 0, 6.3); ctx.fill();
     }
     const hx = it.dir > 0 ? sx1 : sx0;
     const gs2 = 1.5 * s;
@@ -1316,11 +1359,11 @@ function drawCrossing(it) {
   }
   for (const side of [-1, 1]) {
     const px = W * 0.5 + side * HW * 1.05 * (focal / z);
-    const barY = closed ? 1.0 : 2.7;          // ارتفاع العمود: نازل ولا مرفوع
+    const barY = closed ? 1.0 : 4.6;          // ارتفاع العمود: نازل ولا مرفوع لفوق
     const gy = yAt(z) - barY * (focal / z);
     ctx.fillStyle = "#7a818c";
     ctx.fillRect(px - 1.5, gy, 3, barY * (focal / z));
-    const len = HW * 0.95 * (focal / z);
+    const len = HW * (closed ? 0.95 : 0.6) * (focal / z);
     const barH = Math.max(3, 0.2 * (focal / z));
     const x0 = side < 0 ? px : px - len;
     ctx.fillStyle = "rgba(30,34,40,.45)";
@@ -1945,6 +1988,26 @@ function draw() {
    الصوت
    ========================================================================= */
 let actx = null, soundOn = true;
+/* مستويات الصوت: الأغنية والمؤثرات/الكلام كل واحد لوحده، ومحفوظين */
+let MUSIC_VOL = 0.4, SFX_VOL = 0.85;
+const PRAISE_GAIN = 0.45;   // الكلام أوطى من الأغنية عمداً
+/* معايرة كل كليب على مقاس واحد (قياس mean_volume) عشان مفيش كليب يطلع فوق التاني */
+const CLIP_TRIM = {
+  "praise1.mp3": 1.06, "praise2.mp3": 0.99, "praise3.mp3": 0.83, "praise4.mp3": 0.93,
+  "shahd_p1.mp3": 0.82, "shahd_p2.mp3": 0.99, "shahd_p3.mp3": 0.89, "shahd_p4.mp3": 0.79,
+  "shahd_p5.mp3": 0.83, "shahd_start.mp3": 0.89, "shahd_again.mp3": 1.05
+};
+const MUSIC_TRIM = { "song_shaimaa.mp3": 1.0, "music.mp3": 0.6 };
+try {
+  const mv = parseFloat(localStorage.getItem("shaimaa.musicVol")); if (isFinite(mv)) MUSIC_VOL = Math.min(1, Math.max(0, mv));
+  const sv = parseFloat(localStorage.getItem("shaimaa.sfxVol")); if (isFinite(sv)) SFX_VOL = Math.min(1, Math.max(0, sv));
+} catch (e) { }
+let sfxGain = null;
+function sfxBus(a) {
+  if (!sfxGain) { sfxGain = a.createGain(); sfxGain.connect(a.destination); }
+  sfxGain.gain.value = SFX_VOL;
+  return sfxGain;
+}
 function ac() {
   if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
   if (actx && actx.state === "suspended") actx.resume();
@@ -1959,7 +2022,7 @@ function tone(freq, dur, type, gain, to) {
   g.gain.setValueAtTime(0.0001, a.currentTime);
   g.gain.exponentialRampToValueAtTime(gain || 0.12, a.currentTime + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
-  o.connect(g); g.connect(a.destination);
+  o.connect(g); g.connect(sfxBus(a));
   o.start(); o.stop(a.currentTime + dur + 0.02);
 }
 function sfx(kind, p) {
@@ -2029,6 +2092,10 @@ function loadClips() {
 }
 function playClip(a) {
   if (!a || !soundOn) return;
+  try {
+    const nm = String(a.src || "").split("/").pop();
+    a.volume = PRAISE_GAIN * SFX_VOL * (CLIP_TRIM[nm] || 1);
+  } catch (e) { }
   try { a.currentTime = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { }
 }
 function praise() {
@@ -2042,7 +2109,7 @@ function songBus() {
   const a = ac(); if (!a) return null;
   if (!songMaster) {
     songMaster = a.createGain();
-    songMaster.gain.value = 0.85;
+    songMaster.gain.value = 0.6 * SFX_VOL;
     songMaster.connect(a.destination);
   }
   return a;
@@ -2113,7 +2180,7 @@ const MUSIC_SRC = { shaimaa: "song_shaimaa.mp3", shahd: "music.mp3" };
 let musicSrc = MUSIC_SRC.shaimaa;
 const bgMusic = mkAudio(musicSrc);
 bgMusic.loop = true;
-bgMusic.volume = 0.4;
+bgMusic.volume = MUSIC_VOL;
 function setMusicFor(name) {
   const src = MUSIC_SRC[name] || MUSIC_SRC.shaimaa;
   if (src === musicSrc) return;
@@ -2121,14 +2188,14 @@ function setMusicFor(name) {
   try { bgMusic.pause(); } catch (e) { }
   bgMusic.src = src;
   bgMusic.loop = true;
-  bgMusic.volume = 0.4;
+  bgMusic.volume = MUSIC_VOL * (MUSIC_TRIM[String(musicSrc).split("/").pop()] || 1);
   try { bgMusic.load(); } catch (e) { }
 }
 function startMusic() {
   if (!soundOn) return;
   try {
     bgMusic.currentTime = 0;
-    bgMusic.volume = 0.4;
+    bgMusic.volume = MUSIC_VOL * (MUSIC_TRIM[String(musicSrc).split("/").pop()] || 1);
     const pr = bgMusic.play();
     if (pr && pr.catch) pr.catch(() => { });
   } catch (e) { }
@@ -2446,6 +2513,9 @@ function startGame() {
   overScreen.classList.add("hide");
   hud.classList.add("on");
   sndBtn.classList.add("on");
+  pauseBtn.classList.add("on");
+  mixBtn.classList.add("on");
+  setPaused(false);
   paintHearts();
   updateHud(true);
   updateCombo();
@@ -2478,12 +2548,70 @@ function gameOver() {
   stopSong();
   hud.classList.remove("on");
   sndBtn.classList.remove("on");
+  pauseBtn.classList.remove("on");
+  mixBtn.classList.remove("on");
+  volPanel.classList.remove("on");
+  setPaused(false);
   overScreen.classList.remove("hide");
   sfx("hit");
   setTimeout(() => playClip(bravoClip), 420);
   if (againClip) setTimeout(() => playClip(againClip), 2100);
 }
 
+const pauseBtn = document.getElementById("pauseBtn");
+const mixBtn = document.getElementById("mixBtn");
+const volPanel = document.getElementById("volPanel");
+const volMusic = document.getElementById("volMusic");
+const volSfx = document.getElementById("volSfx");
+const volMusicV = document.getElementById("volMusicV");
+const volSfxV = document.getElementById("volSfxV");
+const pausedTag = document.getElementById("pausedTag");
+function paintVols() {
+  const m = Math.round(MUSIC_VOL * 100), x = Math.round(SFX_VOL * 100);
+  volMusic.value = m; volSfx.value = x;
+  volMusicV.textContent = m + "%"; volSfxV.textContent = x + "%";
+}
+function applyVols() {
+  try { bgMusic.volume = MUSIC_VOL * (MUSIC_TRIM[String(bgMusic.src || "").split("/").pop()] || 1); } catch (e) { }
+  if (sfxGain) sfxGain.gain.value = SFX_VOL;
+  if (songMaster) songMaster.gain.value = 0.6 * SFX_VOL;
+}
+function setPaused(v) {
+  S.paused = !!v;
+  pauseBtn.textContent = S.paused ? "▶" : "⏸";
+  pausedTag.classList.toggle("on", S.paused && S.mode === "play");
+  if (S.paused) stopMusic();
+  else if (S.mode === "play" && soundOn) { try { bgMusic.play().catch(() => { }); } catch (e) { } }
+}
+pauseBtn.addEventListener("click", e => {
+  e.stopPropagation();
+  if (S.mode !== "play") return;
+  setPaused(!S.paused);
+});
+mixBtn.addEventListener("click", e => {
+  e.stopPropagation();
+  volPanel.classList.toggle("on");
+  paintVols();
+});
+document.getElementById("vpClose").addEventListener("click", e => {
+  e.stopPropagation();
+  volPanel.classList.remove("on");
+});
+volMusic.addEventListener("input", e => {
+  e.stopPropagation();
+  MUSIC_VOL = volMusic.value / 100;
+  volMusicV.textContent = Math.round(MUSIC_VOL * 100) + "%";
+  applyVols();
+  try { localStorage.setItem("shaimaa.musicVol", String(MUSIC_VOL)); } catch (e2) { }
+});
+volSfx.addEventListener("input", e => {
+  e.stopPropagation();
+  SFX_VOL = volSfx.value / 100;
+  volSfxV.textContent = Math.round(SFX_VOL * 100) + "%";
+  applyVols();
+  try { localStorage.setItem("shaimaa.sfxVol", String(SFX_VOL)); } catch (e2) { }
+});
+paintVols();
 const sndBtn = document.getElementById("sndBtn");
 try { if (localStorage.getItem("shaimaa.sound") === "0") soundOn = false; } catch (e) { }
 sndBtn.textContent = soundOn ? "🔊" : "🔇";
@@ -2543,6 +2671,7 @@ function frame(now) {
   S.lastTime = now;
   if (dt > 0.06) dt = 0.06;
   if (dt < 0) dt = 0;
+  if (S.paused) { S.lastTime = now; draw(); return; }
   S.t += (S.mode === "play" ? 0 : dt);
   if (S.mode === "play") {
     if (DEMO) autopilot();
@@ -2687,6 +2816,8 @@ if (params.has("cross")) {
   S.camZ = 300; S.score = 300;
   const cz = parseFloat(params.get("cz") || "34");
   S.scenery.push({ kind: "crossing", x: 0, z: cz, seed: 0.3, age: parseFloat(params.get("age") || "0"), dir: 1 });
+  // المشهد حوالين المزلقان يبقى مدينة عادية مش أرض فاضية
+  for (let i = 0; i < 18; i++) addScenery(CFG.farZ * (0.1 + i * 0.05));
   if (params.get("train") !== null) addTrain(parseInt(params.get("train") || "0", 10) || 0, cz - 7);
 }
 
