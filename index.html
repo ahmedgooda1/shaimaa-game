@@ -137,7 +137,7 @@
 
 <div id="hud">
   <div class="pill"><span id="score">٠</span><small>نقطة</small></div>
-  <div id="hudMid"><div class="pill" style="padding:5px 10px;font-size:15px"><span class="coinIco"></span> <span id="coins">٠</span></div><div id="combo"></div></div>
+  <div id="hudMid"><div class="pill" style="padding:5px 10px;font-size:15px"><span class="coinIco"></span> <span id="coins">٠</span></div></div>
   <div class="pill" id="hearts"><i>❤</i><i>❤</i><i>❤</i></div>
   <button id="sndBtn" aria-label="الصوت">🔊</button>
 </div>
@@ -1149,8 +1149,8 @@ function drawShopFront(it) {
   ctx.fillStyle = sh.sign;
   rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.1)); ctx.fill();
   if (dk < 0.75) ctx.restore();
-  ctx.strokeStyle = sh.text;
-  ctx.lineWidth = Math.max(1, sgnH * 0.04);
+  ctx.strokeStyle = sgnW < 34 ? "rgba(255,255,255,.18)" : sh.text;
+  ctx.lineWidth = Math.max(1, sgnH * (sgnW < 34 ? 0.03 : 0.04));
   rr(ctx, sgnX, sgnY, sgnW, sgnH, Math.max(2, sgnH * 0.1)); ctx.stroke();
   if (sgnW > 26) {
     ctx.save();
@@ -1253,8 +1253,10 @@ function drawScenery() {
         // لافتة نيون
         if (!it.neon) { ctx.globalAlpha = 1; continue; }
         ctx.fillStyle = it.neon;
-        ctx.globalAlpha = fade * 0.9;
-        ctx.fillRect(f.x + f.w * 0.1, f.y + f.h * 0.74, f.w * 0.8, Math.max(3, f.h * 0.05));
+        // بعيد أوي اللافتة بتخف لحد ما تختفي، مش تبقى شريط لون فاقع
+        const neonA = clamp((f.w - 40) / 50, 0, 1) * 0.5;
+        ctx.globalAlpha = fade * neonA;
+        if (neonA > 0.03) ctx.fillRect(f.x + f.w * 0.12, f.y + f.h * 0.76, f.w * 0.76, Math.max(2, f.h * 0.028));
         ctx.globalAlpha = fade;
       }
     } else if (it.kind === "lamp") {
@@ -1275,6 +1277,10 @@ function drawScenery() {
     } else if (it.kind === "sign") {
       if (it.z < 9) continue;
       const w = Math.min(1.1 * sc, W * 0.34), h = w * 0.62, y = p.y - 3.2 * sc;
+      // بعيدة: تتلاشى بدل ما تبقى شريط لون
+      const boardA = clamp((w - 18) / 22, 0, 1);
+      if (boardA < 0.03) continue;
+      ctx.globalAlpha = fade * boardA;
       ctx.fillStyle = "#3f4654";
       rr(ctx, p.x - w / 2, y, w, h, Math.max(2, w * 0.08)); ctx.fill();
       ctx.strokeStyle = it.neon; ctx.lineWidth = Math.max(1.5, w * 0.045);
@@ -1285,6 +1291,7 @@ function drawScenery() {
       ctx.fillStyle = it.neon;
       ctx.fillRect(p.x - w * 0.28, y + h * 0.34, w * 0.56, Math.max(1.5, h * 0.1));
       ctx.fillRect(p.x - w * 0.18, y + h * 0.58, w * 0.36, Math.max(1.5, h * 0.1));
+      ctx.globalAlpha = fade;
     } else if (it.kind === "shop") {
       drawShopFront(it);
     } else if (it.kind === "tree") {
@@ -2067,6 +2074,7 @@ function paintHearts() {
   for (let i = 0; i < items.length; i++) items[i].className = i < S.hearts ? "" : "gone";
 }
 function updateCombo() {
+  if (!elCombo) return;   // النص الطاير فوق اتشال
   if (S.combo >= 3) { elCombo.textContent = "×" + arNum(S.combo) + " ورا بعض!"; elCombo.classList.add("on"); }
   else elCombo.classList.remove("on");
 }
